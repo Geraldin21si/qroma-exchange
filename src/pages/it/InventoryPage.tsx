@@ -12,7 +12,7 @@ import {
   ShieldAlert,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { DEMO_INVENTORY } from '../../data/demoInventory'
+import { useInventoryAssets } from '../../services/useInventoryAssets'
 import { useAuth } from '../../store/AuthContext'
 import type {
   AssetSituation,
@@ -63,9 +63,50 @@ function getSituationClass(situation: AssetSituation) {
   return 'status-chip warning'
 }
 
+function getOperationalStatusLabel(
+  asset: InventoryAsset,
+) {
+  if (asset.operationalStatus === 'OPERATIONAL') {
+    return 'Operativo'
+  }
+
+  if (asset.operationalStatus === 'INOPERATIVE') {
+    return 'Inoperativo'
+  }
+
+  return 'Pendiente de revisión'
+}
+
+function getPhysicalConditionLabel(
+  asset: InventoryAsset,
+) {
+  if (asset.physicalCondition === 'GOOD') {
+    return 'Buen estado'
+  }
+
+  if (asset.physicalCondition === 'MEDIUM') {
+    return 'Estado medio'
+  }
+
+  if (asset.physicalCondition === 'OBSERVED') {
+    return 'Observado'
+  }
+
+  return 'No informado'
+}
+
 export function InventoryPage() {
   const navigate = useNavigate()
   const { session, logout } = useAuth()
+
+  const {
+    assets,
+    isLoading,
+    isSynchronizing,
+    error,
+    refreshInventory,
+    synchronizeInventory,
+  } = useInventoryAssets()
 
   const [searchTerm, setSearchTerm] = useState('')
   const [situationFilter, setSituationFilter] =
@@ -79,7 +120,7 @@ export function InventoryPage() {
   const filteredAssets = useMemo(() => {
     const search = searchTerm.trim().toLowerCase()
 
-    return DEMO_INVENTORY.filter((asset) => {
+    return assets.filter((asset) => {
       const matchesSearch =
         !search ||
         asset.id.toLowerCase().includes(search) ||
@@ -103,26 +144,34 @@ export function InventoryPage() {
         matchesValuation
       )
     })
-  }, [searchTerm, situationFilter, valuationFilter])
+  }, [
+    assets,
+    searchTerm,
+    situationFilter,
+    valuationFilter,
+  ])
 
   const metrics = useMemo(() => {
     return {
-      total: DEMO_INVENTORY.length,
-      available: DEMO_INVENTORY.filter(
-        (asset) => asset.assetSituation === 'AVAILABLE',
+      total: assets.length,
+      available: assets.filter(
+        (asset) =>
+          asset.assetSituation === 'AVAILABLE',
       ).length,
-      valued: DEMO_INVENTORY.filter(
-        (asset) => asset.valuationStatus === 'VALUED',
+      valued: assets.filter(
+        (asset) =>
+          asset.valuationStatus === 'VALUED',
       ).length,
-      eligible: DEMO_INVENTORY.filter(
-        (asset) => asset.auctionEligibility === 'ELIGIBLE',
+      eligible: assets.filter(
+        (asset) =>
+          asset.auctionEligibility === 'ELIGIBLE',
       ).length,
-      observed: DEMO_INVENTORY.filter(
+      observed: assets.filter(
         (asset) =>
           asset.auctionEligibility === 'NOT_ELIGIBLE',
       ).length,
     }
-  }, [])
+  }, [assets])
 
   const handleImportExcel = () => {
     setMessage(
@@ -130,10 +179,36 @@ export function InventoryPage() {
     )
   }
 
-  const handleSynchronize = () => {
-    setMessage(
-      'Sincronización simulada correctamente. Los cinco activos de demostración permanecen disponibles.',
-    )
+  const handleSynchronize = async () => {
+    setMessage('')
+
+    try {
+      await synchronizeInventory()
+
+      setMessage(
+        'Inventario sincronizado correctamente con Firestore.',
+      )
+    } catch {
+      setMessage(
+        'No se pudo sincronizar el inventario con Firestore.',
+      )
+    }
+  }
+
+  const handleRefresh = async () => {
+    setMessage('')
+
+    try {
+      await refreshInventory()
+
+      setMessage(
+        'Inventario actualizado correctamente desde Firestore.',
+      )
+    } catch {
+      setMessage(
+        'No se pudo actualizar el inventario desde Firestore.',
+      )
+    }
   }
 
   const handlePublish = (asset: InventoryAsset) => {
@@ -211,18 +286,66 @@ export function InventoryPage() {
             </button>
 
             <button
+              className="secondary-action-button"
+              type="button"
+              disabled={isLoading}
+              onClick={() => {
+                void handleRefresh()
+              }}
+            >
+              <Search size={18} />
+
+              {isLoading
+                ? 'Consultando…'
+                : 'Actualizar datos'}
+            </button>
+
+            <button
               className="primary-button"
               type="button"
-              onClick={handleSynchronize}
+              disabled={isSynchronizing}
+              onClick={() => {
+                void handleSynchronize()
+              }}
             >
               <Boxes size={18} />
-              Sincronizar inventario
+
+              {isSynchronizing
+                ? 'Sincronizando…'
+                : 'Sincronizar inventario'}
             </button>
           </div>
         </section>
 
+        {isLoading && (
+          <div
+            className="inventory-message"
+            role="status"
+          >
+            <CircleAlert size={18} />
+
+            <span>
+              Consultando inventario almacenado en
+              Firestore…
+            </span>
+          </div>
+        )}
+
+        {error && (
+          <div
+            className="inventory-message"
+            role="alert"
+          >
+            <ShieldAlert size={18} />
+            <span>{error}</span>
+          </div>
+        )}
+
         {message && (
-          <div className="inventory-message" role="status">
+          <div
+            className="inventory-message"
+            role="status"
+          >
             <CircleAlert size={18} />
 
             <span>{message}</span>
@@ -240,6 +363,7 @@ export function InventoryPage() {
         <section className="inventory-metrics">
           <article>
             <Boxes size={22} />
+
             <div>
               <strong>{metrics.total}</strong>
               <span>Total de activos</span>
@@ -248,6 +372,7 @@ export function InventoryPage() {
 
           <article>
             <CheckCircle2 size={22} />
+
             <div>
               <strong>{metrics.available}</strong>
               <span>Disponibles</span>
@@ -256,6 +381,7 @@ export function InventoryPage() {
 
           <article>
             <FileSpreadsheet size={22} />
+
             <div>
               <strong>{metrics.valued}</strong>
               <span>Valorizados</span>
@@ -264,6 +390,7 @@ export function InventoryPage() {
 
           <article>
             <Gavel size={22} />
+
             <div>
               <strong>{metrics.eligible}</strong>
               <span>Aptos para subasta</span>
@@ -272,6 +399,7 @@ export function InventoryPage() {
 
           <article>
             <ShieldAlert size={22} />
+
             <div>
               <strong>{metrics.observed}</strong>
               <span>Observados</span>
@@ -304,13 +432,27 @@ export function InventoryPage() {
               <option value="ALL">
                 Todas las situaciones
               </option>
-              <option value="AVAILABLE">Disponible</option>
-              <option value="ASSIGNED">Asignado</option>
+
+              <option value="AVAILABLE">
+                Disponible
+              </option>
+
+              <option value="ASSIGNED">
+                Asignado
+              </option>
+
               <option value="NOT_LOCATED">
                 No localizado
               </option>
-              <option value="LOST">Extraviado</option>
-              <option value="SOLD">Vendido</option>
+
+              <option value="LOST">
+                Extraviado
+              </option>
+
+              <option value="SOLD">
+                Vendido
+              </option>
+
               <option value="ENVIRONMENTAL_DISPOSAL">
                 Baja ambiental
               </option>
@@ -326,12 +468,15 @@ export function InventoryPage() {
               <option value="ALL">
                 Todas las valorizaciones
               </option>
+
               <option value="VALUED">
                 Valorizado
               </option>
+
               <option value="NOT_VALUED">
                 Sin valorización
               </option>
+
               <option value="INCOMPLETE">
                 Valorización incompleta
               </option>
@@ -358,6 +503,7 @@ export function InventoryPage() {
                   <tr key={asset.id}>
                     <td>
                       <strong>{asset.id}</strong>
+
                       <span>
                         {asset.assetCode ??
                           'Sin código de activo'}
@@ -368,6 +514,7 @@ export function InventoryPage() {
                       <strong>
                         {asset.equipmentName}
                       </strong>
+
                       <span>
                         {asset.imei ??
                           'IMEI no informado'}
@@ -390,25 +537,11 @@ export function InventoryPage() {
 
                     <td>
                       <strong>
-                        {asset.operationalStatus ===
-                        'OPERATIONAL'
-                          ? 'Operativo'
-                          : asset.operationalStatus ===
-                              'INOPERATIVE'
-                            ? 'Inoperativo'
-                            : 'Pendiente de revisión'}
+                        {getOperationalStatusLabel(asset)}
                       </strong>
 
                       <span>
-                        {asset.physicalCondition === 'GOOD'
-                          ? 'Buen estado'
-                          : asset.physicalCondition ===
-                              'MEDIUM'
-                            ? 'Estado medio'
-                            : asset.physicalCondition ===
-                                'OBSERVED'
-                              ? 'Observado'
-                              : 'No informado'}
+                        {getPhysicalConditionLabel(asset)}
                       </span>
                     </td>
 
@@ -474,7 +607,12 @@ export function InventoryPage() {
 
                         <button
                           type="button"
-                          title="Publicar en subasta"
+                          title={
+                            asset.auctionEligibility ===
+                            'ELIGIBLE'
+                              ? 'Publicar en subasta'
+                              : 'Activo no elegible'
+                          }
                           disabled={
                             asset.auctionEligibility !==
                             'ELIGIBLE'
@@ -492,12 +630,13 @@ export function InventoryPage() {
               </tbody>
             </table>
 
-            {filteredAssets.length === 0 && (
-              <div className="inventory-empty">
-                No se encontraron activos con los filtros
-                seleccionados.
-              </div>
-            )}
+            {!isLoading &&
+              filteredAssets.length === 0 && (
+                <div className="inventory-empty">
+                  No se encontraron activos con los
+                  filtros seleccionados.
+                </div>
+              )}
           </div>
         </section>
       </main>
@@ -522,7 +661,9 @@ export function InventoryPage() {
               <button
                 type="button"
                 aria-label="Cerrar detalle"
-                onClick={() => setSelectedAsset(null)}
+                onClick={() =>
+                  setSelectedAsset(null)
+                }
               >
                 ×
               </button>
@@ -536,6 +677,7 @@ export function InventoryPage() {
 
               <div>
                 <span>Código de activo</span>
+
                 <strong>
                   {selectedAsset.assetCode ??
                     'No informado'}
@@ -544,6 +686,7 @@ export function InventoryPage() {
 
               <div>
                 <span>Marca y modelo</span>
+
                 <strong>
                   {selectedAsset.brand}{' '}
                   {selectedAsset.model}
@@ -552,6 +695,7 @@ export function InventoryPage() {
 
               <div>
                 <span>IMEI</span>
+
                 <strong>
                   {selectedAsset.imei ??
                     'No informado'}
@@ -560,6 +704,7 @@ export function InventoryPage() {
 
               <div>
                 <span>Custodia</span>
+
                 <strong>
                   {selectedAsset.custodyLocation ??
                     'No informada'}
@@ -567,7 +712,28 @@ export function InventoryPage() {
               </div>
 
               <div>
+                <span>Estado operativo</span>
+
+                <strong>
+                  {getOperationalStatusLabel(
+                    selectedAsset,
+                  )}
+                </strong>
+              </div>
+
+              <div>
+                <span>Estado físico</span>
+
+                <strong>
+                  {getPhysicalConditionLabel(
+                    selectedAsset,
+                  )}
+                </strong>
+              </div>
+
+              <div>
                 <span>Valor de mercado</span>
+
                 <strong>
                   {formatCurrency(
                     selectedAsset.marketValuation,
@@ -577,6 +743,7 @@ export function InventoryPage() {
 
               <div>
                 <span>Valor propuesto Qroma</span>
+
                 <strong>
                   {formatCurrency(
                     selectedAsset.qromaProposedValue,
@@ -585,9 +752,12 @@ export function InventoryPage() {
               </div>
 
               <div>
-                <span>Sincronización</span>
+                <span>Estado de sincronización</span>
+
                 <strong>
-                  {selectedAsset.synchronizationStatus}
+                  {
+                    selectedAsset.synchronizationStatus
+                  }
                 </strong>
               </div>
             </div>
@@ -610,7 +780,9 @@ export function InventoryPage() {
               <button
                 className="secondary-action-button"
                 type="button"
-                onClick={() => setSelectedAsset(null)}
+                onClick={() =>
+                  setSelectedAsset(null)
+                }
               >
                 Cerrar
               </button>

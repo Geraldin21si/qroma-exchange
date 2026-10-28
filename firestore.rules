@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /inventoryAssets/{assetId} {
+      allow read, create, update:
+        if request.auth != null;
+
+      allow delete:
+        if false;
+    }
+
+    match /inventoryImports/{importId} {
+      allow read, create:
+        if request.auth != null;
+
+      allow update, delete:
+        if false;
+    }
+
+    match /{document=**} {
+      allow read, write:
+        if false;
+    }
+  }
+}
