@@ -8,6 +8,7 @@ import { PortalDashboard } from './components/layout/PortalDashboard'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
 import { LandingPage } from './pages/auth/LandingPage'
 import { LoginPage } from './pages/auth/LoginPage'
+import { InventoryPage } from './pages/it/InventoryPage'
 import { AuthProvider } from './store/AuthContext'
 import './App.css'
 
@@ -16,8 +17,15 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={<LandingPage />}
+          />
+
+          <Route
+            path="/login"
+            element={<LoginPage />}
+          />
 
           <Route
             path="/colaborador"
@@ -38,6 +46,15 @@ function App() {
           />
 
           <Route
+            path="/ti/inventario"
+            element={
+              <ProtectedRoute allowedRole="IT">
+                <InventoryPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/contabilidad"
             element={
               <ProtectedRoute allowedRole="ACCOUNTING">
@@ -46,7 +63,10 @@ function App() {
             }
           />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
         </Routes>
       </AuthProvider>
     </BrowserRouter>

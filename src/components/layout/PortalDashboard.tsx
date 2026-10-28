@@ -14,6 +14,10 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react'
+import {
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import { useAuth } from '../../store/AuthContext'
 import type { UserRole } from '../../types/auth'
 
@@ -24,6 +28,7 @@ interface PortalDashboardProps {
 interface MenuItem {
   label: string
   icon: typeof LayoutDashboard
+  path?: string
 }
 
 interface Metric {
@@ -36,29 +41,92 @@ interface Metric {
 
 const menuByRole: Record<UserRole, MenuItem[]> = {
   COLLABORATOR: [
-    { label: 'Dashboard', icon: LayoutDashboard },
-    { label: 'Subastas activas', icon: Gavel },
-    { label: 'Historial de ofertas', icon: TrendingUp },
-    { label: 'Mis compras', icon: PackageCheck },
-    { label: 'Facturas y boletas', icon: ReceiptText },
-    { label: 'Notificaciones', icon: Bell },
+    {
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      path: '/colaborador',
+    },
+    {
+      label: 'Subastas activas',
+      icon: Gavel,
+    },
+    {
+      label: 'Historial de ofertas',
+      icon: TrendingUp,
+    },
+    {
+      label: 'Mis compras',
+      icon: PackageCheck,
+    },
+    {
+      label: 'Facturas y boletas',
+      icon: ReceiptText,
+    },
+    {
+      label: 'Notificaciones',
+      icon: Bell,
+    },
   ],
+
   IT: [
-    { label: 'Dashboard TI', icon: LayoutDashboard },
-    { label: 'Inventario', icon: Boxes },
-    { label: 'Publicar subasta', icon: Gavel },
-    { label: 'Subastas activas', icon: TrendingUp },
-    { label: 'Pagos pendientes', icon: ReceiptText },
-    { label: 'Entregas', icon: PackageCheck },
-    { label: 'Auditoría', icon: ClipboardList },
+    {
+      label: 'Dashboard TI',
+      icon: LayoutDashboard,
+      path: '/ti',
+    },
+    {
+      label: 'Inventario',
+      icon: Boxes,
+      path: '/ti/inventario',
+    },
+    {
+      label: 'Publicar subasta',
+      icon: Gavel,
+    },
+    {
+      label: 'Subastas activas',
+      icon: TrendingUp,
+    },
+    {
+      label: 'Pagos pendientes',
+      icon: ReceiptText,
+    },
+    {
+      label: 'Entregas',
+      icon: PackageCheck,
+    },
+    {
+      label: 'Auditoría',
+      icon: ClipboardList,
+    },
   ],
+
   ACCOUNTING: [
-    { label: 'Dashboard contable', icon: LayoutDashboard },
-    { label: 'Inventario valorizado', icon: Boxes },
-    { label: 'Resultados de subastas', icon: TrendingUp },
-    { label: 'Pagos validados', icon: CheckCircle2 },
-    { label: 'Comprobantes', icon: FileText },
-    { label: 'Auditoría', icon: ShieldCheck },
+    {
+      label: 'Dashboard contable',
+      icon: LayoutDashboard,
+      path: '/contabilidad',
+    },
+    {
+      label: 'Inventario valorizado',
+      icon: Boxes,
+    },
+    {
+      label: 'Resultados de subastas',
+      icon: TrendingUp,
+    },
+    {
+      label: 'Pagos validados',
+      icon: CheckCircle2,
+    },
+    {
+      label: 'Comprobantes',
+      icon: FileText,
+    },
+    {
+      label: 'Auditoría',
+      icon: ShieldCheck,
+    },
   ],
 }
 
@@ -93,6 +161,7 @@ const metricsByRole: Record<UserRole, Metric[]> = {
       tone: 'green',
     },
   ],
+
   IT: [
     {
       label: 'Total de activos',
@@ -123,6 +192,7 @@ const metricsByRole: Record<UserRole, Metric[]> = {
       tone: 'amber',
     },
   ],
+
   ACCOUNTING: [
     {
       label: 'Activos valorizados',
@@ -165,6 +235,8 @@ export function PortalDashboard({
   role,
 }: PortalDashboardProps) {
   const { session, logout } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
 
   if (!session) {
     return null
@@ -177,7 +249,9 @@ export function PortalDashboard({
     <div className="portal-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="brand-mark small">QX</div>
+          <div className="brand-mark small">
+            QX
+          </div>
 
           <div>
             <strong>Qroma Exchange</strong>
@@ -186,18 +260,31 @@ export function PortalDashboard({
         </div>
 
         <nav className="sidebar-navigation">
-          {menuItems.map((item, index) => {
+          {menuItems.map((item) => {
             const Icon = item.icon
+            const isActive =
+              item.path === location.pathname
 
             return (
               <button
                 key={item.label}
                 className={
-                  index === 0
+                  isActive
                     ? 'navigation-item active'
                     : 'navigation-item'
                 }
                 type="button"
+                onClick={() => {
+                  if (item.path) {
+                    navigate(item.path)
+                  }
+                }}
+                disabled={!item.path}
+                title={
+                  item.path
+                    ? item.label
+                    : `${item.label}: módulo en construcción`
+                }
               >
                 <Icon size={19} />
                 {item.label}
@@ -225,6 +312,7 @@ export function PortalDashboard({
           <div className="header-actions">
             <div className="header-search">
               <Search size={17} />
+
               <input
                 type="search"
                 placeholder="Buscar en Qroma Exchange"
@@ -246,8 +334,13 @@ export function PortalDashboard({
               </div>
 
               <div>
-                <strong>{session.displayName}</strong>
-                <span>{session.roleLabel}</span>
+                <strong>
+                  {session.displayName}
+                </strong>
+
+                <span>
+                  {session.roleLabel}
+                </span>
               </div>
             </div>
 
@@ -269,17 +362,26 @@ export function PortalDashboard({
                 Bienvenido a Qroma Exchange
               </span>
 
-              <h2>Hola, {session.displayName}</h2>
+              <h2>
+                Hola, {session.displayName}
+              </h2>
 
               <p>
-                Consulta las operaciones y acciones disponibles
-                para el rol de {session.roleLabel}.
+                Consulta las operaciones y acciones
+                disponibles para el rol de{' '}
+                {session.roleLabel}.
               </p>
             </div>
 
             <div className="welcome-illustration">
-              {role === 'COLLABORATOR' && <Users size={62} />}
-              {role === 'IT' && <Boxes size={62} />}
+              {role === 'COLLABORATOR' && (
+                <Users size={62} />
+              )}
+
+              {role === 'IT' && (
+                <Boxes size={62} />
+              )}
+
               {role === 'ACCOUNTING' && (
                 <ReceiptText size={62} />
               )}
@@ -303,8 +405,13 @@ export function PortalDashboard({
                     {metric.value}
                   </div>
 
-                  <strong>{metric.label}</strong>
-                  <span>{metric.description}</span>
+                  <strong>
+                    {metric.label}
+                  </strong>
+
+                  <span>
+                    {metric.description}
+                  </span>
                 </article>
               )
             })}
@@ -314,11 +421,18 @@ export function PortalDashboard({
             <article className="content-card">
               <div className="card-heading">
                 <div>
-                  <span>Últimas actualizaciones</span>
-                  <h3>Actividad reciente</h3>
+                  <span>
+                    Últimas actualizaciones
+                  </span>
+
+                  <h3>
+                    Actividad reciente
+                  </h3>
                 </div>
 
-                <button type="button">Ver todo</button>
+                <button type="button">
+                  Ver todo
+                </button>
               </div>
 
               <div className="activity-list">
@@ -331,8 +445,10 @@ export function PortalDashboard({
                     <strong>
                       Subasta SUB-00125 actualizada
                     </strong>
+
                     <span>
-                      Monitor Dell P2419H · Hace 15 minutos
+                      Monitor Dell P2419H · Hace 15
+                      minutos
                     </span>
                   </div>
                 </div>
@@ -346,6 +462,7 @@ export function PortalDashboard({
                     <strong>
                       Inventario sincronizado
                     </strong>
+
                     <span>
                       128 activos procesados · Hoy
                     </span>
@@ -361,6 +478,7 @@ export function PortalDashboard({
                     <strong>
                       Operación pendiente de seguimiento
                     </strong>
+
                     <span>
                       Compra #000125 · Hace 1 hora
                     </span>
@@ -372,36 +490,55 @@ export function PortalDashboard({
             <article className="content-card">
               <div className="card-heading">
                 <div>
-                  <span>Control operativo</span>
-                  <h3>Estado del proceso</h3>
+                  <span>
+                    Control operativo
+                  </span>
+
+                  <h3>
+                    Estado del proceso
+                  </h3>
                 </div>
               </div>
 
               <div className="process-list">
                 <div>
-                  <span>Inventario conectado</span>
+                  <span>
+                    Inventario conectado
+                  </span>
+
                   <strong className="status-success">
                     Preparado
                   </strong>
                 </div>
 
                 <div>
-                  <span>Subastas activas</span>
+                  <span>
+                    Subastas activas
+                  </span>
+
                   <strong className="status-info">
                     4 procesos
                   </strong>
                 </div>
 
                 <div>
-                  <span>Pagos pendientes</span>
+                  <span>
+                    Pagos pendientes
+                  </span>
+
                   <strong className="status-warning">
                     2 pendientes
                   </strong>
                 </div>
 
                 <div>
-                  <span>Última actualización</span>
-                  <strong>Hoy, 11:45</strong>
+                  <span>
+                    Última actualización
+                  </span>
+
+                  <strong>
+                    Hoy, 11:45
+                  </strong>
                 </div>
               </div>
             </article>

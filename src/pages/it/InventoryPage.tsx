@@ -1,0 +1,639 @@
+import { useMemo, useState } from 'react'
+import {
+  ArrowLeft,
+  Boxes,
+  CheckCircle2,
+  CircleAlert,
+  Eye,
+  FileSpreadsheet,
+  Gavel,
+  LogOut,
+  Search,
+  ShieldAlert,
+} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { DEMO_INVENTORY } from '../../data/demoInventory'
+import { useAuth } from '../../store/AuthContext'
+import type {
+  AssetSituation,
+  InventoryAsset,
+  ValuationStatus,
+} from '../../types/inventory'
+
+const situationLabels: Record<AssetSituation, string> = {
+  AVAILABLE: 'Disponible',
+  ASSIGNED: 'Asignado',
+  NOT_LOCATED: 'No localizado',
+  LOST: 'Extraviado',
+  SOLD: 'Vendido',
+  ENVIRONMENTAL_DISPOSAL: 'Baja ambiental',
+}
+
+const valuationLabels: Record<ValuationStatus, string> = {
+  VALUED: 'Valorizado',
+  NOT_VALUED: 'Sin valorización',
+  INCOMPLETE: 'Valorización incompleta',
+}
+
+function formatCurrency(value?: number) {
+  if (value === undefined) {
+    return 'Sin información'
+  }
+
+  return new Intl.NumberFormat('es-PE', {
+    style: 'currency',
+    currency: 'PEN',
+    minimumFractionDigits: 2,
+  }).format(value)
+}
+
+function getSituationClass(situation: AssetSituation) {
+  if (situation === 'AVAILABLE') {
+    return 'status-chip success'
+  }
+
+  if (
+    situation === 'LOST' ||
+    situation === 'NOT_LOCATED' ||
+    situation === 'ENVIRONMENTAL_DISPOSAL'
+  ) {
+    return 'status-chip danger'
+  }
+
+  return 'status-chip warning'
+}
+
+export function InventoryPage() {
+  const navigate = useNavigate()
+  const { session, logout } = useAuth()
+
+  const [searchTerm, setSearchTerm] = useState('')
+  const [situationFilter, setSituationFilter] =
+    useState<string>('ALL')
+  const [valuationFilter, setValuationFilter] =
+    useState<string>('ALL')
+  const [selectedAsset, setSelectedAsset] =
+    useState<InventoryAsset | null>(null)
+  const [message, setMessage] = useState('')
+
+  const filteredAssets = useMemo(() => {
+    const search = searchTerm.trim().toLowerCase()
+
+    return DEMO_INVENTORY.filter((asset) => {
+      const matchesSearch =
+        !search ||
+        asset.id.toLowerCase().includes(search) ||
+        asset.equipmentName.toLowerCase().includes(search) ||
+        asset.brand.toLowerCase().includes(search) ||
+        asset.model.toLowerCase().includes(search) ||
+        asset.imei?.toLowerCase().includes(search) ||
+        asset.assetCode?.toLowerCase().includes(search)
+
+      const matchesSituation =
+        situationFilter === 'ALL' ||
+        asset.assetSituation === situationFilter
+
+      const matchesValuation =
+        valuationFilter === 'ALL' ||
+        asset.valuationStatus === valuationFilter
+
+      return (
+        matchesSearch &&
+        matchesSituation &&
+        matchesValuation
+      )
+    })
+  }, [searchTerm, situationFilter, valuationFilter])
+
+  const metrics = useMemo(() => {
+    return {
+      total: DEMO_INVENTORY.length,
+      available: DEMO_INVENTORY.filter(
+        (asset) => asset.assetSituation === 'AVAILABLE',
+      ).length,
+      valued: DEMO_INVENTORY.filter(
+        (asset) => asset.valuationStatus === 'VALUED',
+      ).length,
+      eligible: DEMO_INVENTORY.filter(
+        (asset) => asset.auctionEligibility === 'ELIGIBLE',
+      ).length,
+      observed: DEMO_INVENTORY.filter(
+        (asset) =>
+          asset.auctionEligibility === 'NOT_ELIGIBLE',
+      ).length,
+    }
+  }, [])
+
+  const handleImportExcel = () => {
+    setMessage(
+      'Importación preparada. La lectura automática del Excel de SharePoint se habilitará mediante Microsoft Graph.',
+    )
+  }
+
+  const handleSynchronize = () => {
+    setMessage(
+      'Sincronización simulada correctamente. Los cinco activos de demostración permanecen disponibles.',
+    )
+  }
+
+  const handlePublish = (asset: InventoryAsset) => {
+    if (asset.auctionEligibility !== 'ELIGIBLE') {
+      setMessage(
+        asset.eligibilityReason ??
+          'El activo no cumple los requisitos de publicación.',
+      )
+      return
+    }
+
+    setMessage(
+      `${asset.id} ha sido seleccionado para configurar una nueva subasta.`,
+    )
+  }
+
+  return (
+    <div className="inventory-page">
+      <header className="inventory-topbar">
+        <div>
+          <button
+            className="inventory-back-button"
+            type="button"
+            onClick={() => navigate('/ti')}
+          >
+            <ArrowLeft size={18} />
+            Dashboard TI
+          </button>
+
+          <span>Portal Operativo TI</span>
+          <h1>Inventario de activos</h1>
+        </div>
+
+        <div className="inventory-user-actions">
+          <div>
+            <strong>{session?.displayName}</strong>
+            <span>{session?.roleLabel}</span>
+          </div>
+
+          <button
+            className="logout-button"
+            type="button"
+            onClick={logout}
+          >
+            <LogOut size={18} />
+            Cerrar sesión
+          </button>
+        </div>
+      </header>
+
+      <main className="inventory-content">
+        <section className="inventory-introduction">
+          <div>
+            <span className="inventory-eyebrow">
+              Fuente de referencia: Excel de SharePoint
+            </span>
+
+            <h2>Inventario tecnológico de Qroma</h2>
+
+            <p>
+              Consulta la condición, valorización, custodia y
+              elegibilidad de los activos antes de publicarlos
+              en una subasta interna.
+            </p>
+          </div>
+
+          <div className="inventory-actions">
+            <button
+              className="secondary-action-button"
+              type="button"
+              onClick={handleImportExcel}
+            >
+              <FileSpreadsheet size={18} />
+              Importar Excel
+            </button>
+
+            <button
+              className="primary-button"
+              type="button"
+              onClick={handleSynchronize}
+            >
+              <Boxes size={18} />
+              Sincronizar inventario
+            </button>
+          </div>
+        </section>
+
+        {message && (
+          <div className="inventory-message" role="status">
+            <CircleAlert size={18} />
+
+            <span>{message}</span>
+
+            <button
+              type="button"
+              aria-label="Cerrar mensaje"
+              onClick={() => setMessage('')}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        <section className="inventory-metrics">
+          <article>
+            <Boxes size={22} />
+            <div>
+              <strong>{metrics.total}</strong>
+              <span>Total de activos</span>
+            </div>
+          </article>
+
+          <article>
+            <CheckCircle2 size={22} />
+            <div>
+              <strong>{metrics.available}</strong>
+              <span>Disponibles</span>
+            </div>
+          </article>
+
+          <article>
+            <FileSpreadsheet size={22} />
+            <div>
+              <strong>{metrics.valued}</strong>
+              <span>Valorizados</span>
+            </div>
+          </article>
+
+          <article>
+            <Gavel size={22} />
+            <div>
+              <strong>{metrics.eligible}</strong>
+              <span>Aptos para subasta</span>
+            </div>
+          </article>
+
+          <article>
+            <ShieldAlert size={22} />
+            <div>
+              <strong>{metrics.observed}</strong>
+              <span>Observados</span>
+            </div>
+          </article>
+        </section>
+
+        <section className="inventory-panel">
+          <div className="inventory-toolbar">
+            <div className="inventory-search">
+              <Search size={18} />
+
+              <input
+                type="search"
+                placeholder="Buscar por código, equipo, modelo o IMEI"
+                value={searchTerm}
+                onChange={(event) =>
+                  setSearchTerm(event.target.value)
+                }
+              />
+            </div>
+
+            <select
+              value={situationFilter}
+              aria-label="Filtrar por situación"
+              onChange={(event) =>
+                setSituationFilter(event.target.value)
+              }
+            >
+              <option value="ALL">
+                Todas las situaciones
+              </option>
+              <option value="AVAILABLE">Disponible</option>
+              <option value="ASSIGNED">Asignado</option>
+              <option value="NOT_LOCATED">
+                No localizado
+              </option>
+              <option value="LOST">Extraviado</option>
+              <option value="SOLD">Vendido</option>
+              <option value="ENVIRONMENTAL_DISPOSAL">
+                Baja ambiental
+              </option>
+            </select>
+
+            <select
+              value={valuationFilter}
+              aria-label="Filtrar por valorización"
+              onChange={(event) =>
+                setValuationFilter(event.target.value)
+              }
+            >
+              <option value="ALL">
+                Todas las valorizaciones
+              </option>
+              <option value="VALUED">
+                Valorizado
+              </option>
+              <option value="NOT_VALUED">
+                Sin valorización
+              </option>
+              <option value="INCOMPLETE">
+                Valorización incompleta
+              </option>
+            </select>
+          </div>
+
+          <div className="inventory-table-wrapper">
+            <table className="inventory-table">
+              <thead>
+                <tr>
+                  <th>Activo</th>
+                  <th>Equipo</th>
+                  <th>Situación</th>
+                  <th>Estado técnico</th>
+                  <th>Valor de mercado</th>
+                  <th>Valor Qroma</th>
+                  <th>Subasta</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {filteredAssets.map((asset) => (
+                  <tr key={asset.id}>
+                    <td>
+                      <strong>{asset.id}</strong>
+                      <span>
+                        {asset.assetCode ??
+                          'Sin código de activo'}
+                      </span>
+                    </td>
+
+                    <td>
+                      <strong>
+                        {asset.equipmentName}
+                      </strong>
+                      <span>
+                        {asset.imei ??
+                          'IMEI no informado'}
+                      </span>
+                    </td>
+
+                    <td>
+                      <span
+                        className={getSituationClass(
+                          asset.assetSituation,
+                        )}
+                      >
+                        {
+                          situationLabels[
+                            asset.assetSituation
+                          ]
+                        }
+                      </span>
+                    </td>
+
+                    <td>
+                      <strong>
+                        {asset.operationalStatus ===
+                        'OPERATIONAL'
+                          ? 'Operativo'
+                          : asset.operationalStatus ===
+                              'INOPERATIVE'
+                            ? 'Inoperativo'
+                            : 'Pendiente de revisión'}
+                      </strong>
+
+                      <span>
+                        {asset.physicalCondition === 'GOOD'
+                          ? 'Buen estado'
+                          : asset.physicalCondition ===
+                              'MEDIUM'
+                            ? 'Estado medio'
+                            : asset.physicalCondition ===
+                                'OBSERVED'
+                              ? 'Observado'
+                              : 'No informado'}
+                      </span>
+                    </td>
+
+                    <td>
+                      <strong>
+                        {formatCurrency(
+                          asset.marketValuation,
+                        )}
+                      </strong>
+
+                      <span>
+                        {
+                          valuationLabels[
+                            asset.valuationStatus
+                          ]
+                        }
+                      </span>
+                    </td>
+
+                    <td>
+                      <strong>
+                        {formatCurrency(
+                          asset.qromaProposedValue,
+                        )}
+                      </strong>
+
+                      <span>
+                        {asset.accountingSupport ??
+                          'Sin sustento'}
+                      </span>
+                    </td>
+
+                    <td>
+                      {asset.auctionEligibility ===
+                      'ELIGIBLE' ? (
+                        <span className="status-chip success">
+                          Apto
+                        </span>
+                      ) : (
+                        <div className="eligibility-block">
+                          <span className="status-chip danger">
+                            No elegible
+                          </span>
+
+                          <small>
+                            {asset.eligibilityReason}
+                          </small>
+                        </div>
+                      )}
+                    </td>
+
+                    <td>
+                      <div className="table-actions">
+                        <button
+                          type="button"
+                          title="Ver detalle"
+                          onClick={() =>
+                            setSelectedAsset(asset)
+                          }
+                        >
+                          <Eye size={17} />
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Publicar en subasta"
+                          disabled={
+                            asset.auctionEligibility !==
+                            'ELIGIBLE'
+                          }
+                          onClick={() =>
+                            handlePublish(asset)
+                          }
+                        >
+                          <Gavel size={17} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {filteredAssets.length === 0 && (
+              <div className="inventory-empty">
+                No se encontraron activos con los filtros
+                seleccionados.
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+
+      {selectedAsset && (
+        <div className="asset-modal-backdrop">
+          <section
+            className="asset-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="asset-detail-title"
+          >
+            <div className="asset-modal-heading">
+              <div>
+                <span>Detalle del activo</span>
+
+                <h2 id="asset-detail-title">
+                  {selectedAsset.equipmentName}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                aria-label="Cerrar detalle"
+                onClick={() => setSelectedAsset(null)}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="asset-detail-grid">
+              <div>
+                <span>ID interno</span>
+                <strong>{selectedAsset.id}</strong>
+              </div>
+
+              <div>
+                <span>Código de activo</span>
+                <strong>
+                  {selectedAsset.assetCode ??
+                    'No informado'}
+                </strong>
+              </div>
+
+              <div>
+                <span>Marca y modelo</span>
+                <strong>
+                  {selectedAsset.brand}{' '}
+                  {selectedAsset.model}
+                </strong>
+              </div>
+
+              <div>
+                <span>IMEI</span>
+                <strong>
+                  {selectedAsset.imei ??
+                    'No informado'}
+                </strong>
+              </div>
+
+              <div>
+                <span>Custodia</span>
+                <strong>
+                  {selectedAsset.custodyLocation ??
+                    'No informada'}
+                </strong>
+              </div>
+
+              <div>
+                <span>Valor de mercado</span>
+                <strong>
+                  {formatCurrency(
+                    selectedAsset.marketValuation,
+                  )}
+                </strong>
+              </div>
+
+              <div>
+                <span>Valor propuesto Qroma</span>
+                <strong>
+                  {formatCurrency(
+                    selectedAsset.qromaProposedValue,
+                  )}
+                </strong>
+              </div>
+
+              <div>
+                <span>Sincronización</span>
+                <strong>
+                  {selectedAsset.synchronizationStatus}
+                </strong>
+              </div>
+            </div>
+
+            {selectedAsset.eligibilityReason && (
+              <div className="asset-observation">
+                <ShieldAlert size={19} />
+
+                <div>
+                  <strong>Observación</strong>
+
+                  <p>
+                    {selectedAsset.eligibilityReason}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="asset-modal-actions">
+              <button
+                className="secondary-action-button"
+                type="button"
+                onClick={() => setSelectedAsset(null)}
+              >
+                Cerrar
+              </button>
+
+              <button
+                className="primary-button"
+                type="button"
+                disabled={
+                  selectedAsset.auctionEligibility !==
+                  'ELIGIBLE'
+                }
+                onClick={() => {
+                  handlePublish(selectedAsset)
+                  setSelectedAsset(null)
+                }}
+              >
+                <Gavel size={18} />
+                Publicar en subasta
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
