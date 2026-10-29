@@ -1,3 +1,5 @@
+import { InventoryImportButton } from '../../components/inventory/InventoryImportButton'
+import { InventorySidebar } from '../../components/inventory/InventorySidebar'
 import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -5,12 +7,14 @@ import {
   CheckCircle2,
   CircleAlert,
   Eye,
-  FileSpreadsheet,
   Gavel,
   LogOut,
+  Menu,
   Search,
   ShieldAlert,
 } from 'lucide-react'
+
+
 import { useNavigate } from 'react-router-dom'
 import { useInventoryAssets } from '../../services/useInventoryAssets'
 import { useAuth } from '../../store/AuthContext'
@@ -98,6 +102,9 @@ function getPhysicalConditionLabel(
 export function InventoryPage() {
   const navigate = useNavigate()
   const { session, logout } = useAuth()
+  
+  const [isSidebarOpen, setIsSidebarOpen] =
+  useState(() => window.innerWidth > 900)
 
   const {
     assets,
@@ -173,12 +180,6 @@ export function InventoryPage() {
     }
   }, [assets])
 
-  const handleImportExcel = () => {
-    setMessage(
-      'Importación preparada. La lectura automática del Excel de SharePoint se habilitará mediante Microsoft Graph.',
-    )
-  }
-
   const handleSynchronize = async () => {
     setMessage('')
 
@@ -225,9 +226,48 @@ export function InventoryPage() {
     )
   }
 
-  return (
-    <div className="inventory-page">
-      <header className="inventory-topbar">
+return (
+  <div
+    className={
+      isSidebarOpen
+        ? 'inventory-page inventory-sidebar-visible'
+        : 'inventory-page'
+    }
+  >
+    <InventorySidebar
+      isOpen={isSidebarOpen}
+      onClose={() => setIsSidebarOpen(false)}
+    />
+
+    {isSidebarOpen && (
+      <button
+        className="inventory-sidebar-overlay"
+        type="button"
+        aria-label="Cerrar menú lateral"
+        onClick={() => setIsSidebarOpen(false)}
+      />
+    )}
+
+    <header className="inventory-topbar">
+      <div className="inventory-topbar-title">
+        <button
+          className="inventory-menu-button"
+          type="button"
+          aria-label={
+            isSidebarOpen
+              ? 'Ocultar menú lateral'
+              : 'Mostrar menú lateral'
+          }
+          aria-expanded={isSidebarOpen}
+          onClick={() =>
+            setIsSidebarOpen(
+              (currentValue) => !currentValue,
+            )
+          }
+        >
+          <Menu size={22} />
+        </button>
+
         <div>
           <button
             className="inventory-back-button"
@@ -241,8 +281,10 @@ export function InventoryPage() {
           <span>Portal Operativo TI</span>
           <h1>Inventario de activos</h1>
         </div>
+      </div>
 
-        <div className="inventory-user-actions">
+      <div className="inventory-user-actions">
+
           <div>
             <strong>{session?.displayName}</strong>
             <span>{session?.roleLabel}</span>
@@ -276,14 +318,11 @@ export function InventoryPage() {
           </div>
 
           <div className="inventory-actions">
-            <button
-              className="secondary-action-button"
-              type="button"
-              onClick={handleImportExcel}
-            >
-              <FileSpreadsheet size={18} />
-              Importar Excel
-            </button>
+            <InventoryImportButton
+  onImported={refreshInventory}
+  onMessage={setMessage}
+/>
+
 
             <button
               className="secondary-action-button"
@@ -360,52 +399,53 @@ export function InventoryPage() {
           </div>
         )}
 
-        <section className="inventory-metrics">
-          <article>
-            <Boxes size={22} />
+       <section className="inventory-metrics">
+  <article>
+    <Boxes size={22} />
 
-            <div>
-              <strong>{metrics.total}</strong>
-              <span>Total de activos</span>
-            </div>
-          </article>
+    <div>
+      <strong>{metrics.total}</strong>
+      <span>Total de activos</span>
+    </div>
+  </article>
 
-          <article>
-            <CheckCircle2 size={22} />
+  <article>
+    <CheckCircle2 size={22} />
 
-            <div>
-              <strong>{metrics.available}</strong>
-              <span>Disponibles</span>
-            </div>
-          </article>
+    <div>
+      <strong>{metrics.available}</strong>
+      <span>Disponibles</span>
+    </div>
+  </article>
 
-          <article>
-            <FileSpreadsheet size={22} />
+  <article>
+    <CheckCircle2 size={22} />
 
-            <div>
-              <strong>{metrics.valued}</strong>
-              <span>Valorizados</span>
-            </div>
-          </article>
+    <div>
+      <strong>{metrics.valued}</strong>
+      <span>Valorizados</span>
+    </div>
+  </article>
 
-          <article>
-            <Gavel size={22} />
+  <article>
+    <Gavel size={22} />
 
-            <div>
-              <strong>{metrics.eligible}</strong>
-              <span>Aptos para subasta</span>
-            </div>
-          </article>
+    <div>
+      <strong>{metrics.eligible}</strong>
+      <span>Aptos para subasta</span>
+    </div>
+  </article>
 
-          <article>
-            <ShieldAlert size={22} />
+  <article>
+    <ShieldAlert size={22} />
 
-            <div>
-              <strong>{metrics.observed}</strong>
-              <span>Observados</span>
-            </div>
-          </article>
-        </section>
+    <div>
+      <strong>{metrics.observed}</strong>
+      <span>Observados</span>
+    </div>
+  </article>
+</section>
+
 
         <section className="inventory-panel">
           <div className="inventory-toolbar">
