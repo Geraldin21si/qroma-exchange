@@ -31,7 +31,11 @@ const situationLabels: Record<AssetSituation, string> = {
   LOST: 'Extraviado',
   SOLD: 'Vendido',
   ENVIRONMENTAL_DISPOSAL: 'Baja ambiental',
+  IN_AUCTION: 'En subasta',
+  RESERVED: 'Reservado',
+  DELIVERED: 'Entregado',
 }
+
 
 const valuationLabels: Record<ValuationStatus, string> = {
   VALUED: 'Valorizado',
@@ -496,6 +500,18 @@ return (
               <option value="ENVIRONMENTAL_DISPOSAL">
                 Baja ambiental
               </option>
+              <option value="IN_AUCTION">
+  En subasta
+</option>
+
+<option value="RESERVED">
+  Reservado
+</option>
+
+<option value="DELIVERED">
+  Entregado
+</option>
+
             </select>
 
             <select

@@ -34,13 +34,17 @@ const inventoryMenuItems: InventoryMenuItem[] = [
     icon: Boxes,
   },
   {
-    label: 'Publicar subasta',
-    icon: Gavel,
-  },
+  label: 'Publicar subasta',
+  path: '/ti/subastas/nueva',
+  icon: Gavel,
+},
+
   {
-    label: 'Subastas activas',
-    icon: TrendingUp,
-  },
+  label: 'Subastas activas',
+  icon: TrendingUp,
+  path: '/ti/subastas',
+},
+
   {
     label: 'Pagos pendientes',
     icon: ReceiptText,

@@ -27,4 +27,13 @@ role: 'ACCOUNTING',
 roleLabel: 'Contabilidad',
 portalPath: '/contabilidad',
 },
+{
+  email: 'prueba2@qroma.com.pe',
+  password: 'PRUEBA1234',
+  displayName: 'Usuario Colaborador 02',
+  role: 'COLLABORATOR',
+  roleLabel: 'Colaborador',
+  portalPath: '/colaborador',
+},
+
 ]

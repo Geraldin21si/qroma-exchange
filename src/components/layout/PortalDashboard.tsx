@@ -47,13 +47,17 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
       path: '/colaborador',
     },
     {
-      label: 'Subastas activas',
-      icon: Gavel,
-    },
+  label: 'Subastas activas',
+  icon: Gavel,
+  path: '/colaborador/subastas',
+},
+
     {
-      label: 'Historial de ofertas',
-      icon: TrendingUp,
-    },
+  label: 'Historial de ofertas',
+  path: '/colaborador/ofertas',
+  icon: TrendingUp,
+},
+
     {
       label: 'Mis compras',
       icon: PackageCheck,
@@ -82,10 +86,12 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
     {
       label: 'Publicar subasta',
       icon: Gavel,
+      path: '/ti/subastas/nueva',
     },
     {
       label: 'Subastas activas',
       icon: TrendingUp,
+      path: '/ti/subastas',
     },
     {
       label: 'Pagos pendientes',
@@ -111,10 +117,12 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
       label: 'Inventario valorizado',
       icon: Boxes,
     },
-    {
-      label: 'Resultados de subastas',
-      icon: TrendingUp,
-    },
+{
+  label: 'Resultados de subastas',
+  icon: TrendingUp,
+  path: '/contabilidad/subastas',
+},
+
     {
       label: 'Pagos validados',
       icon: CheckCircle2,
@@ -274,17 +282,17 @@ export function PortalDashboard({
                     : 'navigation-item'
                 }
                 type="button"
-                onClick={() => {
-                  if (item.path) {
-                    navigate(item.path)
-                  }
-                }}
                 disabled={!item.path}
                 title={
                   item.path
                     ? item.label
                     : `${item.label}: módulo en construcción`
                 }
+                onClick={() => {
+                  if (item.path) {
+                    navigate(item.path)
+                  }
+                }}
               >
                 <Icon size={19} />
                 {item.label}

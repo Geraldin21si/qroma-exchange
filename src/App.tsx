@@ -6,8 +6,13 @@ import {
 } from 'react-router-dom'
 import { PortalDashboard } from './components/layout/PortalDashboard'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
+import { AccountingAuctionsPage } from './pages/accounting/AccountingAuctionsPage'
 import { LandingPage } from './pages/auth/LandingPage'
 import { LoginPage } from './pages/auth/LoginPage'
+import { CollaboratorAuctionsPage } from './pages/collaborator/CollaboratorAuctionsPage'
+import { CollaboratorBidHistoryPage } from './pages/collaborator/CollaboratorBidHistoryPage'
+import { AuctionsManagementPage } from './pages/it/AuctionsManagementPage'
+import { CreateAuctionPage } from './pages/it/CreateAuctionPage'
 import { InventoryPage } from './pages/it/InventoryPage'
 import { AuthProvider } from './store/AuthContext'
 import './App.css'
@@ -37,6 +42,24 @@ function App() {
           />
 
           <Route
+            path="/colaborador/subastas"
+            element={
+              <ProtectedRoute allowedRole="COLLABORATOR">
+                <CollaboratorAuctionsPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/colaborador/ofertas"
+            element={
+              <ProtectedRoute allowedRole="COLLABORATOR">
+                <CollaboratorBidHistoryPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/ti"
             element={
               <ProtectedRoute allowedRole="IT">
@@ -55,10 +78,37 @@ function App() {
           />
 
           <Route
+            path="/ti/subastas/nueva"
+            element={
+              <ProtectedRoute allowedRole="IT">
+                <CreateAuctionPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/ti/subastas"
+            element={
+              <ProtectedRoute allowedRole="IT">
+                <AuctionsManagementPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/contabilidad"
             element={
               <ProtectedRoute allowedRole="ACCOUNTING">
                 <PortalDashboard role="ACCOUNTING" />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/contabilidad/subastas"
+            element={
+              <ProtectedRoute allowedRole="ACCOUNTING">
+                <AccountingAuctionsPage />
               </ProtectedRoute>
             }
           />

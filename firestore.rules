@@ -19,9 +19,42 @@ service cloud.firestore {
         if false;
     }
 
+    match /auctions/{auctionId} {
+      allow read, create, update:
+        if request.auth != null;
+
+      allow delete:
+        if false;
+    }
+
+    match /bids/{bidId} {
+      allow read, create, update:
+        if request.auth != null;
+
+      allow delete:
+        if false;
+    }
+
+    match /auditLogs/{auditId} {
+      allow read, create:
+        if request.auth != null;
+
+      allow update, delete:
+        if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow read, create, update:
+        if request.auth != null;
+
+      allow delete:
+        if false;
+    }
+
     match /{document=**} {
       allow read, write:
         if false;
     }
   }
 }
+

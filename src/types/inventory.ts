@@ -16,6 +16,9 @@ export type AssetSituation =
   | 'LOST'
   | 'SOLD'
   | 'ENVIRONMENTAL_DISPOSAL'
+  | 'IN_AUCTION'
+  | 'RESERVED'
+  | 'DELIVERED'
 
 export type ValuationStatus =
   | 'VALUED'
