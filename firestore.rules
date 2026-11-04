@@ -3,9 +3,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
     match /inventoryAssets/{assetId} {
       allow read, create, update:
-        if request.auth != null;
+        if isAuthenticated();
 
       allow delete:
         if false;
@@ -13,7 +17,7 @@ service cloud.firestore {
 
     match /inventoryImports/{importId} {
       allow read, create:
-        if request.auth != null;
+        if isAuthenticated();
 
       allow update, delete:
         if false;
@@ -21,7 +25,7 @@ service cloud.firestore {
 
     match /auctions/{auctionId} {
       allow read, create, update:
-        if request.auth != null;
+        if isAuthenticated();
 
       allow delete:
         if false;
@@ -29,25 +33,65 @@ service cloud.firestore {
 
     match /bids/{bidId} {
       allow read, create, update:
-        if request.auth != null;
+        if isAuthenticated();
 
       allow delete:
         if false;
     }
 
-    match /auditLogs/{auditId} {
-      allow read, create:
-        if request.auth != null;
+    match /purchases/{purchaseId} {
+      allow read, create, update:
+        if isAuthenticated();
 
-      allow update, delete:
+      allow delete:
+        if false;
+    }
+
+    match /payments/{paymentId} {
+      allow read, create, update:
+        if isAuthenticated();
+
+      allow delete:
+        if false;
+    }
+
+    match /invoices/{invoiceId} {
+      allow read, create, update:
+        if isAuthenticated();
+
+      allow delete:
+        if false;
+    }
+
+    match /deliveries/{deliveryId} {
+      allow read, create, update:
+        if isAuthenticated();
+
+      allow delete:
         if false;
     }
 
     match /notifications/{notificationId} {
       allow read, create, update:
-        if request.auth != null;
+        if isAuthenticated();
 
       allow delete:
+        if false;
+    }
+
+    match /emailOutbox/{emailId} {
+      allow read, create:
+        if isAuthenticated();
+
+      allow update, delete:
+        if false;
+    }
+
+    match /auditLogs/{auditId} {
+      allow read, create:
+        if isAuthenticated();
+
+      allow update, delete:
         if false;
     }
 
@@ -57,4 +101,3 @@ service cloud.firestore {
     }
   }
 }
-
