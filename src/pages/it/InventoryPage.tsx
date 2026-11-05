@@ -8,7 +8,6 @@ import {
   CircleAlert,
   Eye,
   Gavel,
-  LogOut,
   Menu,
   Search,
   ShieldAlert,
@@ -105,7 +104,7 @@ function getPhysicalConditionLabel(
 
 export function InventoryPage() {
   const navigate = useNavigate()
-  const { session, logout } = useAuth()
+  const { session } = useAuth()
   
   const [isSidebarOpen, setIsSidebarOpen] =
   useState(() => window.innerWidth > 900)
@@ -294,14 +293,7 @@ return (
             <span>{session?.roleLabel}</span>
           </div>
 
-          <button
-            className="logout-button"
-            type="button"
-            onClick={logout}
-          >
-            <LogOut size={18} />
-            Cerrar sesión
-          </button>
+
         </div>
       </header>
 

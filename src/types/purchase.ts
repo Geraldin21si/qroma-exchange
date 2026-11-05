@@ -68,6 +68,7 @@ export interface Purchase {
 
 export interface Payment {
   id: string
+
   purchaseId: string
   auctionId: string
   assetId: string
@@ -98,12 +99,14 @@ export interface Payment {
   reviewedByDisplayName?: string
 
   observation?: string
+
   createdAt: string
   updatedAt: string
 }
 
 export interface Invoice {
   id: string
+
   purchaseId: string
   auctionId: string
   assetId: string
@@ -133,15 +136,44 @@ export interface Invoice {
   registeredByUserId?: string
 
   observation?: string
+
+  /*
+   * Campos preparados para una futura extracción
+   * automática mediante AI Builder o Azure AI
+   * Document Intelligence.
+   */
+  extractionStatus?:
+    | 'PENDING'
+    | 'PROCESSING'
+    | 'COMPLETED'
+    | 'REQUIRES_REVIEW'
+    | 'FAILED'
+
+  extractedInvoiceNumber?: string
+  extractedIssueDate?: string
+  extractedTotalAmount?: number
+  extractionConfidence?: number
+  extractionProvider?: 'AI_BUILDER'
+  extractedAt?: string
+  extractionError?: string
+
+  manuallyConfirmedByUserId?: string
+  manuallyConfirmedAt?: string
+
   createdAt: string
   updatedAt: string
 }
 
 export interface Delivery {
   id: string
+
   purchaseId: string
   auctionId: string
   assetId: string
+  invoiceId: string
+
+  assetName: string
+  assetCode?: string
 
   buyerUserId: string
   buyerDisplayName: string
@@ -149,20 +181,35 @@ export interface Delivery {
 
   status: DeliveryStatus
 
-  scheduledAt?: string
-  deliveryLocation?: string
+  scheduledAt: string
+  deliveryLocation: string
   deliveryInstructions?: string
 
-  deliveredAt?: string
-  deliveredByUserId?: string
-  deliveredByDisplayName?: string
+  scheduledByUserId: string
+  scheduledByDisplayName: string
+
+  recipientName?: string
+  recipientDocument?: string
 
   recipientConfirmation?: boolean
+  recipientConfirmedAt?: string
+  recipientConfirmedByUserId?: string
+  recipientConfirmedByDisplayName?: string
   recipientObservation?: string
 
   evidenceFileName?: string
   evidenceSharePointUrl?: string
   evidenceSharePointDocumentId?: string
+
+  tiValidatedAt?: string
+  tiValidatedByUserId?: string
+  tiValidatedByDisplayName?: string
+
+  completionObservation?: string
+
+  deliveredAt?: string
+  deliveredByUserId?: string
+  deliveredByDisplayName?: string
 
   createdAt: string
   updatedAt: string
@@ -170,10 +217,12 @@ export interface Delivery {
 
 export interface ReportPaymentInput {
   purchaseId: string
+
   reportedAmount: number
   operationNumber: string
   financialEntity?: string
   paymentDate: string
+
   evidenceFileName?: string
   observations?: string
 }
@@ -186,11 +235,14 @@ export interface ReviewPaymentInput {
 
 export interface RegisterInvoiceInput {
   purchaseId: string
+
   invoiceNumber: string
   issueDate: string
+
   sharePointFileName: string
   sharePointDocumentId?: string
   sharePointWebUrl?: string
+
   observation?: string
 }
 
@@ -201,10 +253,21 @@ export interface ScheduleDeliveryInput {
   deliveryInstructions?: string
 }
 
-export interface CompleteDeliveryInput {
+export interface ConfirmRecipientReceiptInput {
   deliveryId: string
+
+  recipientName: string
+  recipientDocument: string
   recipientConfirmation: boolean
   recipientObservation?: string
-  evidenceFileName?: string
+}
+
+export interface CompleteDeliveryInput {
+  deliveryId: string
+
+  evidenceFileName: string
   evidenceSharePointUrl?: string
+  evidenceSharePointDocumentId?: string
+
+  completionObservation?: string
 }

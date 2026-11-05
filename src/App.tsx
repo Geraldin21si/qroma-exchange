@@ -1,3 +1,6 @@
+import { DeliveriesManagementPage } from './pages/it/DeliveriesManagementPage'
+import { SocialServicesInvoicesPage } from './pages/socialservices/SocialServicesInvoicesPage'
+import { PaymentsManagementPage } from './pages/it/PaymentsManagementPage'
 import {
   BrowserRouter,
   Navigate,
@@ -11,6 +14,7 @@ import { LandingPage } from './pages/auth/LandingPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { CollaboratorAuctionsPage } from './pages/collaborator/CollaboratorAuctionsPage'
 import { CollaboratorBidHistoryPage } from './pages/collaborator/CollaboratorBidHistoryPage'
+import { CollaboratorPurchasesPage } from './pages/collaborator/CollaboratorPurchasesPage'
 import { AuctionsManagementPage } from './pages/it/AuctionsManagementPage'
 import { CreateAuctionPage } from './pages/it/CreateAuctionPage'
 import { InventoryPage } from './pages/it/InventoryPage'
@@ -31,6 +35,23 @@ function App() {
             path="/login"
             element={<LoginPage />}
           />
+<Route
+  path="/servicios-sociales"
+  element={
+    <ProtectedRoute allowedRole="SOCIAL_SERVICES">
+      <PortalDashboard role="SOCIAL_SERVICES" />
+    </ProtectedRoute>
+  }
+/>
+<Route
+  path="/servicios-sociales/facturas"
+  element={
+    <ProtectedRoute allowedRole="SOCIAL_SERVICES">
+      <SocialServicesInvoicesPage />
+    </ProtectedRoute>
+  }
+/>
+
 
           <Route
             path="/colaborador"
@@ -60,6 +81,15 @@ function App() {
           />
 
           <Route
+            path="/colaborador/compras"
+            element={
+              <ProtectedRoute allowedRole="COLLABORATOR">
+                <CollaboratorPurchasesPage />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
             path="/ti"
             element={
               <ProtectedRoute allowedRole="IT">
@@ -67,6 +97,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+
 
           <Route
             path="/ti/inventario"
@@ -103,6 +134,24 @@ function App() {
               </ProtectedRoute>
             }
           />
+<Route
+  path="/ti/pagos"
+  element={
+    <ProtectedRoute allowedRole="IT">
+      <PaymentsManagementPage />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/ti/entregas"
+  element={
+    <ProtectedRoute allowedRole="IT">
+      <DeliveriesManagementPage />
+    </ProtectedRoute>
+  }
+/>
+
 
           <Route
             path="/contabilidad/subastas"

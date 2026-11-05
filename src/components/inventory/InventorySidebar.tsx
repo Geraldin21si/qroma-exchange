@@ -1,3 +1,4 @@
+import { SidebarSessionFooter } from '../layout/SidebarSessionFooter'
 import {
   Boxes,
   ClipboardList,
@@ -5,7 +6,6 @@ import {
   LayoutDashboard,
   PackageCheck,
   ReceiptText,
-  ShieldCheck,
   TrendingUp,
   X,
 } from 'lucide-react'
@@ -45,14 +45,18 @@ const inventoryMenuItems: InventoryMenuItem[] = [
   path: '/ti/subastas',
 },
 
-  {
-    label: 'Pagos pendientes',
-    icon: ReceiptText,
-  },
-  {
-    label: 'Entregas',
-    icon: PackageCheck,
-  },
+{
+  label: 'Pagos pendientes',
+  path: '/ti/pagos',
+  icon: ReceiptText,
+},
+
+{
+  label: 'Entregas',
+  path: '/ti/entregas',
+  icon: PackageCheck,
+},
+
   {
     label: 'Auditoría',
     icon: ClipboardList,
@@ -141,10 +145,7 @@ export function InventorySidebar({
         })}
       </nav>
 
-      <div className="sidebar-footer">
-        <ShieldCheck size={17} />
-        <span>Ambiente DEV protegido</span>
-      </div>
+<SidebarSessionFooter />
     </aside>
   )
 }

@@ -1,3 +1,4 @@
+import { SidebarSessionFooter } from './SidebarSessionFooter'
 import {
   Bell,
   Boxes,
@@ -6,7 +7,6 @@ import {
   FileText,
   Gavel,
   LayoutDashboard,
-  LogOut,
   PackageCheck,
   ReceiptText,
   Search,
@@ -47,20 +47,19 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
       path: '/colaborador',
     },
     {
-  label: 'Subastas activas',
-  icon: Gavel,
-  path: '/colaborador/subastas',
-},
-
+      label: 'Subastas activas',
+      icon: Gavel,
+      path: '/colaborador/subastas',
+    },
     {
-  label: 'Historial de ofertas',
-  path: '/colaborador/ofertas',
-  icon: TrendingUp,
-},
-
+      label: 'Historial de ofertas',
+      icon: TrendingUp,
+      path: '/colaborador/ofertas',
+    },
     {
       label: 'Mis compras',
       icon: PackageCheck,
+      path: '/colaborador/compras',
     },
     {
       label: 'Facturas y boletas',
@@ -96,11 +95,14 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
     {
       label: 'Pagos pendientes',
       icon: ReceiptText,
+      path: '/ti/pagos',
     },
-    {
-      label: 'Entregas',
-      icon: PackageCheck,
-    },
+{
+  label: 'Entregas',
+  icon: PackageCheck,
+  path: '/ti/entregas',
+},
+
     {
       label: 'Auditoría',
       icon: ClipboardList,
@@ -117,12 +119,11 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
       label: 'Inventario valorizado',
       icon: Boxes,
     },
-{
-  label: 'Resultados de subastas',
-  icon: TrendingUp,
-  path: '/contabilidad/subastas',
-},
-
+    {
+      label: 'Resultados de subastas',
+      icon: TrendingUp,
+      path: '/contabilidad/subastas',
+    },
     {
       label: 'Pagos validados',
       icon: CheckCircle2,
@@ -130,6 +131,31 @@ const menuByRole: Record<UserRole, MenuItem[]> = {
     {
       label: 'Comprobantes',
       icon: FileText,
+    },
+    {
+      label: 'Auditoría',
+      icon: ShieldCheck,
+    },
+  ],
+
+  SOCIAL_SERVICES: [
+    {
+      label: 'Dashboard',
+      icon: LayoutDashboard,
+      path: '/servicios-sociales',
+    },
+    {
+      label: 'Facturas solicitadas',
+      icon: FileText,
+      path: '/servicios-sociales/facturas',
+    },
+    {
+      label: 'Facturas emitidas',
+      icon: ReceiptText,
+    },
+    {
+      label: 'Notificaciones',
+      icon: Bell,
     },
     {
       label: 'Auditoría',
@@ -226,9 +252,40 @@ const metricsByRole: Record<UserRole, Metric[]> = {
     {
       label: 'Comprobantes pendientes',
       value: '3',
-      description: 'Nivel de Servicio notificado',
+      description: 'Servicios Sociales notificado',
       icon: FileText,
       tone: 'amber',
+    },
+  ],
+
+  SOCIAL_SERVICES: [
+    {
+      label: 'Facturas solicitadas',
+      value: '1',
+      description: 'Pendiente de emisión',
+      icon: FileText,
+      tone: 'amber',
+    },
+    {
+      label: 'Facturas emitidas',
+      value: '0',
+      description: 'Durante el periodo',
+      icon: ReceiptText,
+      tone: 'green',
+    },
+    {
+      label: 'Pagos validados',
+      value: '1',
+      description: 'Disponibles para facturar',
+      icon: CheckCircle2,
+      tone: 'blue',
+    },
+    {
+      label: 'Observaciones',
+      value: '0',
+      description: 'Documentos por revisar',
+      icon: ShieldCheck,
+      tone: 'purple',
     },
   ],
 }
@@ -237,12 +294,14 @@ const portalNameByRole: Record<UserRole, string> = {
   COLLABORATOR: 'Portal del Colaborador',
   IT: 'Portal Operativo TI',
   ACCOUNTING: 'Portal de Contabilidad',
+  SOCIAL_SERVICES:
+    'Portal de Servicios Sociales',
 }
 
 export function PortalDashboard({
   role,
 }: PortalDashboardProps) {
-  const { session, logout } = useAuth()
+const { session } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -263,13 +322,16 @@ export function PortalDashboard({
 
           <div>
             <strong>Qroma Exchange</strong>
-            <span>{portalNameByRole[role]}</span>
+            <span>
+              {portalNameByRole[role]}
+            </span>
           </div>
         </div>
 
         <nav className="sidebar-navigation">
           {menuItems.map((item) => {
             const Icon = item.icon
+
             const isActive =
               item.path === location.pathname
 
@@ -301,10 +363,7 @@ export function PortalDashboard({
           })}
         </nav>
 
-        <div className="sidebar-footer">
-          <ShieldCheck size={17} />
-          <span>Ambiente DEV protegido</span>
-        </div>
+        <SidebarSessionFooter />
       </aside>
 
       <div className="portal-content">
@@ -352,14 +411,7 @@ export function PortalDashboard({
               </div>
             </div>
 
-            <button
-              className="logout-button"
-              type="button"
-              onClick={logout}
-            >
-              <LogOut size={18} />
-              Cerrar sesión
-            </button>
+            
           </div>
         </header>
 
@@ -392,6 +444,11 @@ export function PortalDashboard({
 
               {role === 'ACCOUNTING' && (
                 <ReceiptText size={62} />
+              )}
+
+              {role ===
+                'SOCIAL_SERVICES' && (
+                <FileText size={62} />
               )}
             </div>
           </section>
@@ -433,9 +490,7 @@ export function PortalDashboard({
                     Últimas actualizaciones
                   </span>
 
-                  <h3>
-                    Actividad reciente
-                  </h3>
+                  <h3>Actividad reciente</h3>
                 </div>
 
                 <button type="button">
@@ -446,17 +501,27 @@ export function PortalDashboard({
               <div className="activity-list">
                 <div className="activity-item">
                   <div className="activity-icon purple">
-                    <Gavel size={18} />
+                    {role ===
+                    'SOCIAL_SERVICES' ? (
+                      <FileText size={18} />
+                    ) : (
+                      <Gavel size={18} />
+                    )}
                   </div>
 
                   <div>
                     <strong>
-                      Subasta SUB-00125 actualizada
+                      {role ===
+                      'SOCIAL_SERVICES'
+                        ? 'Nueva factura solicitada'
+                        : 'Subasta SUB-00125 actualizada'}
                     </strong>
 
                     <span>
-                      Monitor Dell P2419H · Hace 15
-                      minutos
+                      {role ===
+                      'SOCIAL_SERVICES'
+                        ? 'Compra pendiente de facturación'
+                        : 'Monitor Dell P2419H · Hace 15 minutos'}
                     </span>
                   </div>
                 </div>
@@ -468,11 +533,17 @@ export function PortalDashboard({
 
                   <div>
                     <strong>
-                      Inventario sincronizado
+                      {role ===
+                      'SOCIAL_SERVICES'
+                        ? 'Pago validado por TI'
+                        : 'Inventario sincronizado'}
                     </strong>
 
                     <span>
-                      128 activos procesados · Hoy
+                      {role ===
+                      'SOCIAL_SERVICES'
+                        ? 'Disponible para emitir factura'
+                        : '128 activos procesados · Hoy'}
                     </span>
                   </div>
                 </div>
@@ -484,7 +555,8 @@ export function PortalDashboard({
 
                   <div>
                     <strong>
-                      Operación pendiente de seguimiento
+                      Operación pendiente de
+                      seguimiento
                     </strong>
 
                     <span>
@@ -511,7 +583,10 @@ export function PortalDashboard({
               <div className="process-list">
                 <div>
                   <span>
-                    Inventario conectado
+                    {role ===
+                    'SOCIAL_SERVICES'
+                      ? 'Solicitudes conectadas'
+                      : 'Inventario conectado'}
                   </span>
 
                   <strong className="status-success">
@@ -521,21 +596,33 @@ export function PortalDashboard({
 
                 <div>
                   <span>
-                    Subastas activas
+                    {role ===
+                    'SOCIAL_SERVICES'
+                      ? 'Facturas solicitadas'
+                      : 'Subastas activas'}
                   </span>
 
                   <strong className="status-info">
-                    4 procesos
+                    {role ===
+                    'SOCIAL_SERVICES'
+                      ? '1 pendiente'
+                      : '4 procesos'}
                   </strong>
                 </div>
 
                 <div>
                   <span>
-                    Pagos pendientes
+                    {role ===
+                    'SOCIAL_SERVICES'
+                      ? 'Facturas emitidas'
+                      : 'Pagos pendientes'}
                   </span>
 
                   <strong className="status-warning">
-                    2 pendientes
+                    {role ===
+                    'SOCIAL_SERVICES'
+                      ? '0 emitidas'
+                      : '2 pendientes'}
                   </strong>
                 </div>
 

@@ -1,3 +1,4 @@
+import { SidebarSessionFooter } from '../../components/layout/SidebarSessionFooter'
 import {
   Bell,
   CalendarClock,
@@ -5,7 +6,6 @@ import {
   Gavel,
   LayoutDashboard,
   LoaderCircle,
-  LogOut,
   Menu,
   PackageCheck,
   ReceiptText,
@@ -54,10 +54,12 @@ const collaboratorMenuItems: CollaboratorMenuItem[] = [
     path: '/colaborador/ofertas',
     icon: TrendingUp,
   },
-  {
-    label: 'Mis compras',
-    icon: PackageCheck,
-  },
+{
+  label: 'Mis compras',
+  icon: PackageCheck,
+  path: '/colaborador/compras',
+},
+
   {
     label: 'Facturas y boletas',
     icon: ReceiptText,
@@ -123,7 +125,7 @@ function getRemainingTime(
 export function CollaboratorAuctionsPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { session, logout } = useAuth()
+  const { session } = useAuth()
 
   const [isSidebarOpen, setIsSidebarOpen] =
     useState(() => window.innerWidth > 900)
@@ -415,10 +417,7 @@ export function CollaboratorAuctionsPage() {
           })}
         </nav>
 
-        <div className="sidebar-footer">
-          <ShieldCheck size={17} />
-          <span>Ambiente DEV protegido</span>
-        </div>
+<SidebarSessionFooter />
       </aside>
 
       {isSidebarOpen && (
@@ -476,14 +475,7 @@ export function CollaboratorAuctionsPage() {
               </span>
             </div>
 
-            <button
-              className="logout-button"
-              type="button"
-              onClick={logout}
-            >
-              <LogOut size={18} />
-              Cerrar sesión
-            </button>
+
           </div>
         </header>
 

@@ -1,3 +1,4 @@
+import { SidebarSessionFooter } from '../../components/layout/SidebarSessionFooter'
 import {
   CalendarClock,
   CheckCircle2,
@@ -7,7 +8,6 @@ import {
   Gavel,
   LayoutDashboard,
   LoaderCircle,
-  LogOut,
   Menu,
   RefreshCw,
   ShieldCheck,
@@ -146,7 +146,7 @@ function getBidStatusLabel(
 export function AccountingAuctionsPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { session, logout } = useAuth()
+  const { session } = useAuth()
 
   const [isSidebarOpen, setIsSidebarOpen] =
     useState(() => window.innerWidth > 900)
@@ -360,13 +360,7 @@ export function AccountingAuctionsPage() {
           })}
         </nav>
 
-        <div className="sidebar-footer">
-          <ShieldCheck size={17} />
-
-          <span>
-            Modo consulta protegido
-          </span>
-        </div>
+<SidebarSessionFooter />
       </aside>
 
       {isSidebarOpen && (
@@ -430,14 +424,7 @@ export function AccountingAuctionsPage() {
               </span>
             </div>
 
-            <button
-              className="logout-button"
-              type="button"
-              onClick={logout}
-            >
-              <LogOut size={18} />
-              Cerrar sesión
-            </button>
+ 
           </div>
         </header>
 

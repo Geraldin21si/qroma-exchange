@@ -40,6 +40,7 @@ export interface Auction {
   winningBidId?: string
   winnerUserId?: string
   winningAmount?: number
+  purchaseId?: string
 
   createdByUserId: string
   createdByDisplayName: string

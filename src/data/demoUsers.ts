@@ -35,5 +35,13 @@ portalPath: '/contabilidad',
   roleLabel: 'Colaborador',
   portalPath: '/colaborador',
 },
+{
+  email: 'prueba.serviciossociales@qroma.com.pe',
+  password: 'PRUEBA1234',
+  displayName: 'Usuario Servicios Sociales',
+  role: 'SOCIAL_SERVICES',
+  roleLabel: 'Servicios Sociales',
+  portalPath: '/servicios-sociales',
+},
 
 ]

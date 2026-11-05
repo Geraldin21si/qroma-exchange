@@ -1,15 +1,14 @@
+import { SidebarSessionFooter } from '../../components/layout/SidebarSessionFooter'
 import {
   Bell,
   CircleAlert,
   Gavel,
   LayoutDashboard,
   LoaderCircle,
-  LogOut,
   Menu,
   PackageCheck,
   ReceiptText,
   RefreshCw,
-  ShieldCheck,
   TrendingUp,
   Trophy,
   X,
@@ -52,10 +51,12 @@ const collaboratorMenuItems: CollaboratorMenuItem[] = [
     path: '/colaborador/ofertas',
     icon: TrendingUp,
   },
-  {
-    label: 'Mis compras',
-    icon: PackageCheck,
-  },
+{
+  label: 'Mis compras',
+  icon: PackageCheck,
+  path: '/colaborador/compras',
+},
+
   {
     label: 'Facturas y boletas',
     icon: ReceiptText,
@@ -117,7 +118,7 @@ function getBidStatus(
 export function CollaboratorBidHistoryPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { session, logout } = useAuth()
+  const { session } = useAuth()
 
   const [isSidebarOpen, setIsSidebarOpen] =
     useState(() => window.innerWidth > 900)
@@ -265,12 +266,7 @@ export function CollaboratorBidHistoryPage() {
           })}
         </nav>
 
-        <div className="sidebar-footer">
-          <ShieldCheck size={17} />
-          <span>
-            Ambiente DEV protegido
-          </span>
-        </div>
+<SidebarSessionFooter />
       </aside>
 
       {isSidebarOpen && (
@@ -333,14 +329,7 @@ export function CollaboratorBidHistoryPage() {
               </span>
             </div>
 
-            <button
-              className="logout-button"
-              type="button"
-              onClick={logout}
-            >
-              <LogOut size={18} />
-              Cerrar sesión
-            </button>
+ 
           </div>
         </header>
 
