@@ -1,0 +1,42 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAllowedAuctionImage() {
+      return request.resource.contentType.matches(
+        'image/(jpeg|png|webp)'
+      );
+    }
+
+    function isWithinMaximumSize() {
+      return request.resource.size
+        <= 5 * 1024 * 1024;
+    }
+
+    match /auction-assets/{auctionId}/cover/{fileName} {
+      allow read:
+        if isAuthenticated();
+
+      allow create:
+        if isAuthenticated()
+        && isAllowedAuctionImage()
+        && isWithinMaximumSize();
+
+      allow update:
+        if false;
+
+      allow delete:
+        if isAuthenticated();
+    }
+
+    match /{allPaths=**} {
+      allow read, write:
+        if false;
+    }
+  }
+}

@@ -1,22 +1,38 @@
 import {
+  doc,
+  updateDoc,
+} from 'firebase/firestore'
+import {
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
   CircleAlert,
   Gavel,
+  ImagePlus,
   LoaderCircle,
   Menu,
   PackageCheck,
   ReceiptText,
+  Trash2,
+  Upload,
 } from 'lucide-react'
 import {
   useEffect,
   useMemo,
   useState,
+  type ChangeEvent,
   type FormEvent,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { InventorySidebar } from '../../components/inventory/InventorySidebar'
+import {
+  db,
+} from '../../config/firebase'
+import {
+  removeAuctionImage,
+  uploadAuctionImage,
+  validateAuctionImage,
+} from '../../services/auctionImageService'
 import { createAuction } from '../../services/auctionService'
 import { getInventoryAssets } from '../../services/inventoryService'
 import { useAuth } from '../../store/AuthContext'
@@ -43,6 +59,13 @@ function formatCurrency(value?: number) {
     currency: 'PEN',
     minimumFractionDigits: 2,
   }).format(value)
+}
+
+function formatImageSize(size: number) {
+  return `${(
+    size /
+    (1024 * 1024)
+  ).toFixed(2)} MB`
 }
 
 export function CreateAuctionPage() {
@@ -81,13 +104,33 @@ export function CreateAuctionPage() {
   const [observations, setObservations] =
     useState('')
 
+  const [
+    auctionImageFile,
+    setAuctionImageFile,
+  ] = useState<File | null>(null)
+
+  const [
+    auctionImagePreview,
+    setAuctionImagePreview,
+  ] = useState('')
+
   const [isLoading, setIsLoading] =
     useState(true)
 
   const [isPublishing, setIsPublishing] =
     useState(false)
 
+  const [
+    isUploadingImage,
+    setIsUploadingImage,
+  ] = useState(false)
+
   const [error, setError] = useState('')
+
+  const [
+    imageUploadWarning,
+    setImageUploadWarning,
+  ] = useState('')
 
   const [createdAuction, setCreatedAuction] =
     useState<Auction | null>(null)
@@ -156,19 +199,131 @@ export function CreateAuctionPage() {
     void loadAssets()
   }, [])
 
+  useEffect(() => {
+    return () => {
+      if (auctionImagePreview) {
+        URL.revokeObjectURL(
+          auctionImagePreview,
+        )
+      }
+    }
+  }, [auctionImagePreview])
+
+  const clearAuctionImage = () => {
+    if (auctionImagePreview) {
+      URL.revokeObjectURL(
+        auctionImagePreview,
+      )
+    }
+
+    setAuctionImageFile(null)
+    setAuctionImagePreview('')
+
+    const imageInput =
+      document.getElementById(
+        'auction-image',
+      ) as HTMLInputElement | null
+
+    if (imageInput) {
+      imageInput.value = ''
+    }
+  }
+
   const handleAssetChange = (
     value: string,
   ) => {
     setSelectedAssetId(value)
     setError('')
+    setImageUploadWarning('')
     setCreatedAuction(null)
+
+    /*
+     * La fotografía corresponde a la publicación
+     * del activo elegido. Al cambiar el activo se
+     * limpia la fotografía anterior.
+     */
+    clearAuctionImage()
+  }
+
+  const handleAuctionImageChange = (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const selectedFile =
+      event.target.files?.[0]
+
+    if (!selectedFile) {
+      return
+    }
+
+    try {
+      validateAuctionImage(selectedFile)
+
+      if (auctionImagePreview) {
+        URL.revokeObjectURL(
+          auctionImagePreview,
+        )
+      }
+
+      const temporaryUrl =
+        URL.createObjectURL(selectedFile)
+
+      setAuctionImageFile(selectedFile)
+      setAuctionImagePreview(temporaryUrl)
+      setError('')
+      setImageUploadWarning('')
+    } catch (requestError) {
+      event.target.value = ''
+
+      setAuctionImageFile(null)
+
+      if (auctionImagePreview) {
+        URL.revokeObjectURL(
+          auctionImagePreview,
+        )
+      }
+
+      setAuctionImagePreview('')
+
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'La fotografía seleccionada no es válida.',
+      )
+    }
+  }
+
+  const handleRemoveAuctionImage = () => {
+    clearAuctionImage()
+    setError('')
+    setImageUploadWarning('')
+  }
+
+  const updateAssetAfterAuctionCreation = () => {
+    setAssets((currentAssets) =>
+      currentAssets.map((asset) => {
+        if (asset.id !== selectedAssetId) {
+          return asset
+        }
+
+        return {
+          ...asset,
+          assetSituation: 'IN_AUCTION',
+          auctionEligibility:
+            'NOT_ELIGIBLE',
+          eligibilityReason:
+            'El activo ya se encuentra en una subasta',
+        }
+      }),
+    )
   }
 
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault()
+
     setError('')
+    setImageUploadWarning('')
     setCreatedAuction(null)
 
     if (!session) {
@@ -250,6 +405,8 @@ export function CreateAuctionPage() {
 
     setIsPublishing(true)
 
+    let uploadedImageStoragePath = ''
+
     try {
       const auction = await createAuction(
         {
@@ -259,29 +416,92 @@ export function CreateAuctionPage() {
           startAt: startDate.toISOString(),
           endAt: endDate.toISOString(),
           observations:
-            observations.trim() || undefined,
+            observations.trim() ||
+            undefined,
         },
         session,
       )
 
-      setCreatedAuction(auction)
+      let completedAuction: Auction =
+        auction
 
-      setAssets((currentAssets) =>
-        currentAssets.map((asset) => {
-          if (asset.id !== selectedAssetId) {
-            return asset
+      /*
+       * La imagen es opcional. Si existe, se carga
+       * después de crear la subasta para utilizar
+       * su identificador en la ruta de Storage.
+       */
+      if (auctionImageFile) {
+        setIsUploadingImage(true)
+
+        try {
+          const imageResult =
+            await uploadAuctionImage(
+              auction.id,
+              auctionImageFile,
+            )
+
+          uploadedImageStoragePath =
+            imageResult.imageStoragePath
+
+          const imageFields = {
+            ...imageResult,
+
+            imageUploadedByUserId:
+              session.email,
+
+            updatedAt:
+              new Date().toISOString(),
           }
 
-          return {
-            ...asset,
-            assetSituation: 'IN_AUCTION',
-            auctionEligibility:
-              'NOT_ELIGIBLE',
-            eligibilityReason:
-              'El activo ya se encuentra en una subasta',
+          await updateDoc(
+            doc(
+              db,
+              'auctions',
+              auction.id,
+            ),
+            imageFields,
+          )
+
+          completedAuction = {
+            ...auction,
+            ...imageResult,
+            imageUploadedByUserId:
+              session.email,
+            updatedAt:
+              imageFields.updatedAt,
           }
-        }),
-      )
+        } catch (imageError) {
+          console.error(
+            'La subasta fue creada, pero no se pudo adjuntar la fotografía:',
+            imageError,
+          )
+
+          if (uploadedImageStoragePath) {
+            try {
+              await removeAuctionImage(
+                uploadedImageStoragePath,
+              )
+            } catch (cleanupError) {
+              console.error(
+                'No se pudo limpiar la imagen incompleta:',
+                cleanupError,
+              )
+            }
+          }
+
+          setImageUploadWarning(
+            imageError instanceof Error
+              ? `La subasta fue creada, pero la fotografía no pudo adjuntarse: ${imageError.message}`
+              : 'La subasta fue creada, pero la fotografía no pudo adjuntarse.',
+          )
+        } finally {
+          setIsUploadingImage(false)
+        }
+      }
+
+      setCreatedAuction(completedAuction)
+
+      updateAssetAfterAuctionCreation()
     } catch (requestError) {
       console.error(
         'No se pudo crear la subasta:',
@@ -294,6 +514,7 @@ export function CreateAuctionPage() {
           : 'No se pudo publicar la subasta.',
       )
     } finally {
+      setIsUploadingImage(false)
       setIsPublishing(false)
     }
   }
@@ -303,6 +524,9 @@ export function CreateAuctionPage() {
     setSelectedAssetId('')
     setMinimumIncrement('50')
     setObservations('')
+    setImageUploadWarning('')
+
+    clearAuctionImage()
 
     const newStartDate = new Date(
       Date.now() + 5 * 60_000,
@@ -312,10 +536,19 @@ export function CreateAuctionPage() {
       Date.now() + 24 * 60 * 60_000,
     )
 
-    setStartAt(toDateTimeLocal(newStartDate))
-    setEndAt(toDateTimeLocal(newEndDate))
+    setStartAt(
+      toDateTimeLocal(newStartDate),
+    )
+
+    setEndAt(
+      toDateTimeLocal(newEndDate),
+    )
+
     setError('')
   }
+
+  const publicationIsProcessing =
+    isPublishing || isUploadingImage
 
   return (
     <div
@@ -327,7 +560,9 @@ export function CreateAuctionPage() {
     >
       <InventorySidebar
         isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        onClose={() =>
+          setIsSidebarOpen(false)
+        }
       />
 
       {isSidebarOpen && (
@@ -367,20 +602,27 @@ export function CreateAuctionPage() {
               <button
                 type="button"
                 className="inventory-back-button"
-                onClick={() => navigate('/ti')}
+                onClick={() =>
+                  navigate('/ti')
+                }
               >
                 <ArrowLeft size={18} />
                 Volver al Portal TI
               </button>
 
-              <span>Portal Operativo TI</span>
+              <span>
+                Portal Operativo TI
+              </span>
 
-              <h1>Publicar nueva subasta</h1>
+              <h1>
+                Publicar nueva subasta
+              </h1>
 
               <p>
-                Selecciona un activo elegible y
+                Selecciona un activo elegible,
                 configura las condiciones de
-                participación.
+                participación y añade una fotografía
+                principal.
               </p>
             </div>
           </div>
@@ -398,7 +640,10 @@ export function CreateAuctionPage() {
 
               <div>
                 <span>Configuración</span>
-                <h2>Datos de la subasta</h2>
+
+                <h2>
+                  Datos de la subasta
+                </h2>
               </div>
             </div>
 
@@ -433,7 +678,8 @@ export function CreateAuctionPage() {
               id="auction-asset"
               value={selectedAssetId}
               disabled={
-                isLoading || isPublishing
+                isLoading ||
+                publicationIsProcessing
               }
               onChange={(event) =>
                 handleAssetChange(
@@ -488,8 +734,8 @@ export function CreateAuctionPage() {
                 </div>
 
                 <small className="auction-field-help">
-                  Definido automáticamente según el
-                  valor propuesto por Qroma.
+                  Definido automáticamente según
+                  el valor propuesto por Qroma.
                 </small>
               </div>
 
@@ -507,7 +753,9 @@ export function CreateAuctionPage() {
                     min="0.01"
                     step="0.01"
                     value={minimumIncrement}
-                    disabled={isPublishing}
+                    disabled={
+                      publicationIsProcessing
+                    }
                     onChange={(event) => {
                       setMinimumIncrement(
                         event.target.value,
@@ -535,9 +783,14 @@ export function CreateAuctionPage() {
                   id="auction-start"
                   type="datetime-local"
                   value={startAt}
-                  disabled={isPublishing}
+                  disabled={
+                    publicationIsProcessing
+                  }
                   onChange={(event) => {
-                    setStartAt(event.target.value)
+                    setStartAt(
+                      event.target.value,
+                    )
+
                     setError('')
                   }}
                 />
@@ -552,9 +805,14 @@ export function CreateAuctionPage() {
                   id="auction-end"
                   type="datetime-local"
                   value={endAt}
-                  disabled={isPublishing}
+                  disabled={
+                    publicationIsProcessing
+                  }
                   onChange={(event) => {
-                    setEndAt(event.target.value)
+                    setEndAt(
+                      event.target.value,
+                    )
+
                     setError('')
                   }}
                 />
@@ -570,7 +828,9 @@ export function CreateAuctionPage() {
               rows={4}
               maxLength={500}
               value={observations}
-              disabled={isPublishing}
+              disabled={
+                publicationIsProcessing
+              }
               placeholder="Condiciones o información adicional de la subasta"
               onChange={(event) =>
                 setObservations(
@@ -583,12 +843,125 @@ export function CreateAuctionPage() {
               {observations.length}/500 caracteres
             </small>
 
+            <section className="auction-image-section">
+              <div className="auction-image-heading">
+                <div>
+                  <strong>
+                    Fotografía de la subasta
+                  </strong>
+
+                  <span>
+                    Añade una imagen principal del
+                    activo que verán los
+                    colaboradores.
+                  </span>
+                </div>
+
+                <span className="auction-image-optional">
+                  Opcional
+                </span>
+              </div>
+
+              {!auctionImagePreview ? (
+                <label
+                  className="auction-image-selector"
+                  htmlFor="auction-image"
+                >
+                  <ImagePlus size={27} />
+
+                  <div>
+                    <strong>
+                      Seleccionar fotografía
+                    </strong>
+
+                    <span>
+                      JPG, JPEG, PNG o WEBP,
+                      máximo 5 MB
+                    </span>
+                  </div>
+                </label>
+              ) : (
+                <div className="auction-image-selected">
+                  <img
+                    src={auctionImagePreview}
+                    alt={
+                      selectedAsset
+                        ? `Fotografía de ${selectedAsset.equipmentName}`
+                        : 'Vista previa de la fotografía'
+                    }
+                  />
+
+                  <div className="auction-image-selected-info">
+                    <strong>
+                      {auctionImageFile?.name}
+                    </strong>
+
+                    <span>
+                      {auctionImageFile
+                        ? formatImageSize(
+                            auctionImageFile.size,
+                          )
+                        : ''}
+                    </span>
+
+                    <div>
+                      <label
+                        className="secondary-action-button"
+                        htmlFor="auction-image"
+                      >
+                        <Upload size={16} />
+                        Cambiar
+                      </label>
+
+                      <button
+                        className="auction-image-remove"
+                        type="button"
+                        disabled={
+                          publicationIsProcessing
+                        }
+                        onClick={
+                          handleRemoveAuctionImage
+                        }
+                      >
+                        <Trash2 size={16} />
+                        Eliminar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <input
+                id="auction-image"
+                className="auction-image-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={
+                  publicationIsProcessing
+                }
+                onChange={
+                  handleAuctionImageChange
+                }
+              />
+
+              <small className="auction-field-help">
+                La fotografía se asociará únicamente
+                a esta publicación. No se obtiene del
+                Excel ni modifica el registro del
+                activo.
+              </small>
+            </section>
+
             <div className="auction-form-actions">
               <button
                 className="secondary-action-button"
                 type="button"
-                disabled={isPublishing}
-                onClick={() => navigate('/ti')}
+                disabled={
+                  publicationIsProcessing
+                }
+                onClick={() =>
+                  navigate('/ti')
+                }
               >
                 Cancelar
               </button>
@@ -597,13 +970,21 @@ export function CreateAuctionPage() {
                 className="primary-button"
                 type="submit"
                 disabled={
-                  isPublishing ||
+                  publicationIsProcessing ||
                   isLoading ||
                   !selectedAsset ||
                   eligibleAssets.length === 0
                 }
               >
-                {isPublishing ? (
+                {isUploadingImage ? (
+                  <>
+                    <LoaderCircle
+                      className="loading-spinner"
+                      size={18}
+                    />
+                    Subiendo fotografía…
+                  </>
+                ) : isPublishing ? (
                   <>
                     <LoaderCircle
                       className="loading-spinner"
@@ -625,6 +1006,27 @@ export function CreateAuctionPage() {
             <span className="auction-preview-label">
               Vista previa
             </span>
+
+            <div className="auction-preview-image">
+              {auctionImagePreview ? (
+                <img
+                  src={auctionImagePreview}
+                  alt={
+                    selectedAsset
+                      ? `Fotografía de ${selectedAsset.equipmentName}`
+                      : 'Activo seleccionado'
+                  }
+                />
+              ) : (
+                <div className="auction-preview-placeholder">
+                  <ImagePlus size={36} />
+
+                  <span>
+                    Añade una fotografía del activo
+                  </span>
+                </div>
+              )}
+            </div>
 
             <h2>
               {selectedAsset?.equipmentName ??
@@ -729,8 +1131,8 @@ export function CreateAuctionPage() {
             ) : (
               <div className="auction-preview-empty">
                 Selecciona un equipo para
-                visualizar sus valores y
-                condiciones.
+                visualizar su fotografía, valores
+                y condiciones.
               </div>
             )}
           </aside>
@@ -762,6 +1164,36 @@ export function CreateAuctionPage() {
                 fue registrada correctamente en
                 Firestore.
               </p>
+
+              {createdAuction.imageUrl && (
+                <div className="auction-success-image">
+                  <img
+                    src={
+                      createdAuction.imageUrl
+                    }
+                    alt={
+                      createdAuction.assetName
+                    }
+                  />
+
+                  <span>
+                    Fotografía adjuntada
+                    correctamente
+                  </span>
+                </div>
+              )}
+
+              {imageUploadWarning && (
+                <div
+                  className="auction-form-message warning"
+                  role="status"
+                >
+                  <CircleAlert size={19} />
+                  <span>
+                    {imageUploadWarning}
+                  </span>
+                </div>
+              )}
 
               <div className="auction-success-data">
                 <div>

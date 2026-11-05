@@ -13,6 +13,13 @@ export type BidStatus =
   | 'REJECTED'
 
 export interface Auction {
+  imageUrl?: string
+imageStoragePath?: string
+imageFileName?: string
+imageContentType?: string
+imageUploadedAt?: string
+imageUploadedByUserId?: string
+
   id: string
 
   assetId: string

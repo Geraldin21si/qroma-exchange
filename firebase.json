@@ -1,4 +1,11 @@
 {
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "hosting": {
     "public": "dist",
     "ignore": [
@@ -12,11 +19,5 @@
         "destination": "/index.html"
       }
     ]
-  },
-  "firestore": {
-    "database": "(default)",
-    "location": "southamerica-west1",
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
   }
 }

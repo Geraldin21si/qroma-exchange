@@ -273,10 +273,12 @@ function buildParsedRow(
     'UBICACIÓN',
   ])
 
-  const operationalText = readText(row, [
-    'ESTADO DEL EQUIPO',
-    'ESTADO EQUIPO',
-  ])
+const operationalText = readText(row, [
+  'ESTADO DE EQUIPO',
+  'ESTADO DEL EQUIPO',
+  'ESTADO EQUIPO',
+])
+
 
   const batteryHealth = readNumber(row, [
     'ESTADO DE BATERIA',
@@ -291,9 +293,17 @@ function buildParsedRow(
   ])
 
   const marketValuation = readNumber(row, [
+    'VALORIZACION MERCADO / TASACION',
+    'VALORIZACIÓN MERCADO / TASACIÓN',
+    'VALORIZACION MERCADO',
+    'VALORIZACIÓN MERCADO',
+    'VALORIZACION DE MERCADO / TASACION',
+    'VALORIZACIÓN DE MERCADO / TASACIÓN',
     'VALORIZACION DE MERCADO',
     'VALORIZACIÓN DE MERCADO',
   ])
+
+
 
   const tradeInValuation = readNumber(row, [
     'VALORIZACION TRADE IN APPLE',
