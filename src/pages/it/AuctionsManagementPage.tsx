@@ -3,6 +3,7 @@ import {
   CircleAlert,
   Eye,
   Gavel,
+  ImageOff,
   LoaderCircle,
   Menu,
   Plus,
@@ -41,6 +42,11 @@ const statusLabels: Record<
   CANCELLED: 'Cancelada',
 }
 
+interface TiAuctionImageProps {
+  auction: Auction
+  variant?: 'thumbnail' | 'detail'
+}
+
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('es-PE', {
     style: 'currency',
@@ -62,16 +68,15 @@ function formatDate(value: string) {
 function getStatusClass(
   status: AuctionStatus,
 ) {
-  if (status === 'ACTIVE') {
+  if (
+    status === 'ACTIVE' ||
+    status === 'AWARDED'
+  ) {
     return 'status-chip success'
   }
 
   if (status === 'SCHEDULED') {
     return 'status-chip warning'
-  }
-
-  if (status === 'AWARDED') {
-    return 'status-chip success'
   }
 
   if (
@@ -84,6 +89,65 @@ function getStatusClass(
   return 'status-chip warning'
 }
 
+function TiAuctionImage({
+  auction,
+  variant = 'thumbnail',
+}: TiAuctionImageProps) {
+  const [imageFailed, setImageFailed] =
+    useState(false)
+
+  const hasImage =
+    Boolean(auction.imageUrl) &&
+    !imageFailed
+
+  if (variant === 'detail') {
+    return (
+      <div className="ti-auction-detail-image">
+        {hasImage ? (
+          <img
+            src={auction.imageUrl}
+            alt={`Fotografía de ${auction.assetName}`}
+            loading="eager"
+            onError={() =>
+              setImageFailed(true)
+            }
+          />
+        ) : (
+          <div className="ti-auction-image-placeholder">
+            <ImageOff size={34} />
+
+            <span>
+              {imageFailed
+                ? 'No se pudo cargar la fotografía'
+                : 'Fotografía no disponible'}
+            </span>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="ti-auction-thumbnail">
+      {hasImage ? (
+        <img
+          src={auction.imageUrl}
+          alt={`Fotografía de ${auction.assetName}`}
+          loading="lazy"
+          onError={() =>
+            setImageFailed(true)
+          }
+        />
+      ) : (
+        <div className="ti-auction-thumbnail-placeholder">
+          <ImageOff size={20} />
+          <span>Sin foto</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function AuctionsManagementPage() {
   const navigate = useNavigate()
   const { session } = useAuth()
@@ -94,11 +158,15 @@ export function AuctionsManagementPage() {
   const [auctions, setAuctions] =
     useState<Auction[]>([])
 
-  const [selectedAuction, setSelectedAuction] =
-    useState<Auction | null>(null)
+  const [
+    selectedAuction,
+    setSelectedAuction,
+  ] = useState<Auction | null>(null)
 
-  const [selectedAuctionBids, setSelectedAuctionBids] =
-    useState<AuctionBid[]>([])
+  const [
+    selectedAuctionBids,
+    setSelectedAuctionBids,
+  ] = useState<AuctionBid[]>([])
 
   const [statusFilter, setStatusFilter] =
     useState<string>('ALL')
@@ -124,6 +192,22 @@ export function AuctionsManagementPage() {
         await synchronizeAuctionStatuses()
 
       setAuctions(storedAuctions)
+
+      setSelectedAuction(
+        (currentAuction) => {
+          if (!currentAuction) {
+            return null
+          }
+
+          return (
+            storedAuctions.find(
+              (auction) =>
+                auction.id ===
+                currentAuction.id,
+            ) ?? null
+          )
+        },
+      )
     } catch (requestError) {
       console.error(
         'No se pudieron cargar las subastas:',
@@ -156,14 +240,17 @@ export function AuctionsManagementPage() {
   const metrics = useMemo(() => {
     return {
       total: auctions.length,
+
       active: auctions.filter(
         (auction) =>
           auction.status === 'ACTIVE',
       ).length,
+
       scheduled: auctions.filter(
         (auction) =>
           auction.status === 'SCHEDULED',
       ).length,
+
       awarded: auctions.filter(
         (auction) =>
           auction.status === 'AWARDED',
@@ -180,9 +267,10 @@ export function AuctionsManagementPage() {
     setError('')
 
     try {
-      const bids = await getAuctionBids(
-        auction.id,
-      )
+      const bids =
+        await getAuctionBids(
+          auction.id,
+        )
 
       setSelectedAuctionBids(bids)
     } catch (requestError) {
@@ -214,20 +302,27 @@ export function AuctionsManagementPage() {
           session,
         )
 
-      setSelectedAuction(closedAuction)
+      setSelectedAuction(
+        closedAuction,
+      )
 
-      setAuctions((currentAuctions) =>
-        currentAuctions.map((auction) =>
-          auction.id === closedAuction.id
-            ? closedAuction
-            : auction,
-        ),
+      setAuctions(
+        (currentAuctions) =>
+          currentAuctions.map(
+            (auction) =>
+              auction.id ===
+              closedAuction.id
+                ? closedAuction
+                : auction,
+          ),
       )
 
       setMessage(
-        closedAuction.status === 'AWARDED'
+        closedAuction.status ===
+          'AWARDED'
           ? `La subasta fue adjudicada automáticamente por ${formatCurrency(
-              closedAuction.winningAmount ?? 0,
+              closedAuction.winningAmount ??
+                0,
             )}.`
           : 'La subasta finalizó sin ofertas y quedó desierta.',
       )
@@ -292,12 +387,17 @@ export function AuctionsManagementPage() {
             </button>
 
             <div>
-              <span>Portal Operativo TI</span>
+              <span>
+                Portal Operativo TI
+              </span>
+
               <h1>Subastas activas</h1>
 
               <p>
-                Consulta el estado, ofertas y
-                resultados de las subastas internas.
+                Consulta las fotografías, el
+                estado, las ofertas y los
+                resultados de las subastas
+                internas.
               </p>
             </div>
           </div>
@@ -319,7 +419,9 @@ export function AuctionsManagementPage() {
               className="primary-button"
               type="button"
               onClick={() =>
-                navigate('/ti/subastas/nueva')
+                navigate(
+                  '/ti/subastas/nueva',
+                )
               }
             >
               <Plus size={18} />
@@ -349,7 +451,9 @@ export function AuctionsManagementPage() {
             <button
               type="button"
               aria-label="Cerrar mensaje"
-              onClick={() => setMessage('')}
+              onClick={() =>
+                setMessage('')
+              }
             >
               ×
             </button>
@@ -361,7 +465,9 @@ export function AuctionsManagementPage() {
             <Gavel size={22} />
 
             <div>
-              <strong>{metrics.total}</strong>
+              <strong>
+                {metrics.total}
+              </strong>
               <span>Total de subastas</span>
             </div>
           </article>
@@ -370,7 +476,9 @@ export function AuctionsManagementPage() {
             <Users size={22} />
 
             <div>
-              <strong>{metrics.active}</strong>
+              <strong>
+                {metrics.active}
+              </strong>
               <span>Activas</span>
             </div>
           </article>
@@ -379,7 +487,9 @@ export function AuctionsManagementPage() {
             <CalendarClock size={22} />
 
             <div>
-              <strong>{metrics.scheduled}</strong>
+              <strong>
+                {metrics.scheduled}
+              </strong>
               <span>Programadas</span>
             </div>
           </article>
@@ -388,7 +498,9 @@ export function AuctionsManagementPage() {
             <Trophy size={22} />
 
             <div>
-              <strong>{metrics.awarded}</strong>
+              <strong>
+                {metrics.awarded}
+              </strong>
               <span>Adjudicadas</span>
             </div>
           </article>
@@ -447,6 +559,7 @@ export function AuctionsManagementPage() {
               <table className="inventory-table">
                 <thead>
                   <tr>
+                    <th>Fotografía</th>
                     <th>Subasta</th>
                     <th>Activo</th>
                     <th>Estado</th>
@@ -462,6 +575,12 @@ export function AuctionsManagementPage() {
                   {filteredAuctions.map(
                     (auction) => (
                       <tr key={auction.id}>
+                        <td>
+                          <TiAuctionImage
+                            auction={auction}
+                          />
+                        </td>
+
                         <td>
                           <strong>
                             {auction.id}
@@ -557,10 +676,11 @@ export function AuctionsManagementPage() {
                 </tbody>
               </table>
 
-              {filteredAuctions.length === 0 && (
+              {filteredAuctions.length ===
+                0 && (
                 <div className="inventory-empty">
-                  No existen subastas para el filtro
-                  seleccionado.
+                  No existen subastas para el
+                  filtro seleccionado.
                 </div>
               )}
             </div>
@@ -578,7 +698,9 @@ export function AuctionsManagementPage() {
           >
             <div className="asset-modal-heading">
               <div>
-                <span>Historial completo de TI</span>
+                <span>
+                  Historial completo de TI
+                </span>
 
                 <h2 id="auction-history-title">
                   {selectedAuction.assetName}
@@ -588,6 +710,7 @@ export function AuctionsManagementPage() {
               <button
                 type="button"
                 aria-label="Cerrar historial"
+                disabled={isClosing}
                 onClick={() =>
                   setSelectedAuction(null)
                 }
@@ -596,9 +719,15 @@ export function AuctionsManagementPage() {
               </button>
             </div>
 
+            <TiAuctionImage
+              auction={selectedAuction}
+              variant="detail"
+            />
+
             <div className="auction-history-summary">
               <div>
                 <span>Estado</span>
+
                 <strong>
                   {
                     statusLabels[
@@ -610,6 +739,7 @@ export function AuctionsManagementPage() {
 
               <div>
                 <span>Precio base</span>
+
                 <strong>
                   {formatCurrency(
                     selectedAuction.basePrice,
@@ -618,7 +748,10 @@ export function AuctionsManagementPage() {
               </div>
 
               <div>
-                <span>Importe líder</span>
+                <span>
+                  Importe líder
+                </span>
+
                 <strong>
                   {formatCurrency(
                     selectedAuction.currentAmount,
@@ -627,7 +760,10 @@ export function AuctionsManagementPage() {
               </div>
 
               <div>
-                <span>Total de ofertas</span>
+                <span>
+                  Total de ofertas
+                </span>
+
                 <strong>
                   {selectedAuction.bidCount}
                 </strong>
@@ -651,9 +787,13 @@ export function AuctionsManagementPage() {
                     className="loading-spinner"
                     size={22}
                   />
-                  Consultando ofertas…
+
+                  <span>
+                    Consultando ofertas…
+                  </span>
                 </div>
-              ) : selectedAuctionBids.length === 0 ? (
+              ) : selectedAuctionBids.length ===
+                0 ? (
                 <div className="inventory-empty">
                   Esta subasta todavía no tiene
                   ofertas.
@@ -665,7 +805,9 @@ export function AuctionsManagementPage() {
                       <article key={bid.id}>
                         <div>
                           <strong>
-                            {bid.bidderDisplayName}
+                            {
+                              bid.bidderDisplayName
+                            }
                           </strong>
 
                           <span>
@@ -710,6 +852,7 @@ export function AuctionsManagementPage() {
               <button
                 className="secondary-action-button"
                 type="button"
+                disabled={isClosing}
                 onClick={() =>
                   setSelectedAuction(null)
                 }
@@ -724,11 +867,14 @@ export function AuctionsManagementPage() {
                   isClosing ||
                   new Date(
                     selectedAuction.endAt,
-                  ).getTime() > Date.now() ||
+                  ).getTime() >
+                    Date.now() ||
                   selectedAuction.status ===
                     'AWARDED' ||
                   selectedAuction.status ===
-                    'DESERTED'
+                    'DESERTED' ||
+                  selectedAuction.status ===
+                    'CANCELLED'
                 }
                 onClick={() => {
                   void handleCloseAuction()

@@ -4,6 +4,7 @@ import {
   CalendarClock,
   CircleAlert,
   Gavel,
+  ImageOff,
   LayoutDashboard,
   LoaderCircle,
   Menu,
@@ -16,7 +17,6 @@ import {
   Trophy,
   X,
 } from 'lucide-react'
-
 import {
   useCallback,
   useEffect,
@@ -24,7 +24,10 @@ import {
   useState,
   type FormEvent,
 } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import {
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import {
   getActiveAuctions,
   placeBid,
@@ -38,38 +41,42 @@ interface CollaboratorMenuItem {
   icon: typeof LayoutDashboard
 }
 
-const collaboratorMenuItems: CollaboratorMenuItem[] = [
-  {
-    label: 'Dashboard',
-    path: '/colaborador',
-    icon: LayoutDashboard,
-  },
-  {
-    label: 'Subastas activas',
-    path: '/colaborador/subastas',
-    icon: Gavel,
-  },
-  {
-    label: 'Historial de ofertas',
-    path: '/colaborador/ofertas',
-    icon: TrendingUp,
-  },
-{
-  label: 'Mis compras',
-  icon: PackageCheck,
-  path: '/colaborador/compras',
-},
+interface AuctionImageProps {
+  auction: Auction
+  variant?: 'card' | 'detail'
+}
 
-  {
-    label: 'Facturas y boletas',
-    icon: ReceiptText,
-  },
-  {
-    label: 'Notificaciones',
-    icon: Bell,
-  },
-]
-
+const collaboratorMenuItems:
+  CollaboratorMenuItem[] = [
+    {
+      label: 'Dashboard',
+      path: '/colaborador',
+      icon: LayoutDashboard,
+    },
+    {
+      label: 'Subastas activas',
+      path: '/colaborador/subastas',
+      icon: Gavel,
+    },
+    {
+      label: 'Historial de ofertas',
+      path: '/colaborador/ofertas',
+      icon: TrendingUp,
+    },
+    {
+      label: 'Mis compras',
+      icon: PackageCheck,
+      path: '/colaborador/compras',
+    },
+    {
+      label: 'Facturas y boletas',
+      icon: ReceiptText,
+    },
+    {
+      label: 'Notificaciones',
+      icon: Bell,
+    },
+  ]
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat('es-PE', {
@@ -80,10 +87,13 @@ function formatCurrency(value: number) {
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleString('es-PE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+  return new Date(value).toLocaleString(
+    'es-PE',
+    {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    },
+  )
 }
 
 function getRemainingTime(
@@ -91,7 +101,8 @@ function getRemainingTime(
   currentTime: number,
 ) {
   const difference =
-    new Date(endAt).getTime() - currentTime
+    new Date(endAt).getTime() -
+    currentTime
 
   if (difference <= 0) {
     return 'Finalizada'
@@ -109,7 +120,8 @@ function getRemainingTime(
     (totalMinutes % (24 * 60)) / 60,
   )
 
-  const minutes = totalMinutes % 60
+  const minutes =
+    totalMinutes % 60
 
   if (days > 0) {
     return `${days} d ${hours} h ${minutes} min`
@@ -122,76 +134,141 @@ function getRemainingTime(
   return `${Math.max(minutes, 1)} min`
 }
 
+function AuctionImage({
+  auction,
+  variant = 'card',
+}: AuctionImageProps) {
+  const [imageFailed, setImageFailed] =
+    useState(false)
+
+  const className =
+    variant === 'detail'
+      ? 'auction-detail-image'
+      : 'auction-listing-image'
+
+  if (!auction.imageUrl || imageFailed) {
+    return (
+      <div className={className}>
+        <div className="auction-listing-image-placeholder">
+          <ImageOff size={34} />
+
+          <span>
+            {imageFailed
+              ? 'No se pudo cargar la fotografía'
+              : 'Fotografía no disponible'}
+          </span>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={className}>
+      <img
+        src={auction.imageUrl}
+        alt={`Fotografía de ${auction.assetName}`}
+        loading={
+          variant === 'card'
+            ? 'lazy'
+            : 'eager'
+        }
+        onError={() => {
+          setImageFailed(true)
+        }}
+      />
+    </div>
+  )
+}
+
 export function CollaboratorAuctionsPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { session } = useAuth()
 
-  const [isSidebarOpen, setIsSidebarOpen] =
-    useState(() => window.innerWidth > 900)
+  const [
+    isSidebarOpen,
+    setIsSidebarOpen,
+  ] = useState(
+    () => window.innerWidth > 900,
+  )
 
   const [auctions, setAuctions] =
     useState<Auction[]>([])
 
-  const [selectedAuction, setSelectedAuction] =
-    useState<Auction | null>(null)
+  const [
+    selectedAuction,
+    setSelectedAuction,
+  ] = useState<Auction | null>(null)
 
-  const [bidAmount, setBidAmount] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSubmittingBid, setIsSubmittingBid] =
-    useState(false)
+  const [bidAmount, setBidAmount] =
+    useState('')
 
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+  const [isLoading, setIsLoading] =
+    useState(true)
+
+  const [
+    isSubmittingBid,
+    setIsSubmittingBid,
+  ] = useState(false)
+
+  const [error, setError] =
+    useState('')
+
+  const [message, setMessage] =
+    useState('')
+
   const [currentTime, setCurrentTime] =
     useState(Date.now())
 
-  const loadAuctions = useCallback(async () => {
-    setIsLoading(true)
-    setError('')
+  const loadAuctions =
+    useCallback(async () => {
+      setIsLoading(true)
+      setError('')
 
-    try {
-      const activeAuctions =
-        await getActiveAuctions()
+      try {
+        const activeAuctions =
+          await getActiveAuctions()
 
-      setAuctions(activeAuctions)
+        setAuctions(activeAuctions)
 
-      setSelectedAuction(
-        (currentAuction) => {
-          if (!currentAuction) {
-            return null
-          }
+        setSelectedAuction(
+          (currentAuction) => {
+            if (!currentAuction) {
+              return null
+            }
 
-          return (
-            activeAuctions.find(
-              (auction) =>
-                auction.id === currentAuction.id,
-            ) ?? null
-          )
-        },
-      )
-    } catch (requestError) {
-      console.error(
-        'No se pudieron cargar las subastas:',
-        requestError,
-      )
+            return (
+              activeAuctions.find(
+                (auction) =>
+                  auction.id ===
+                  currentAuction.id,
+              ) ?? null
+            )
+          },
+        )
+      } catch (requestError) {
+        console.error(
+          'No se pudieron cargar las subastas:',
+          requestError,
+        )
 
-      setError(
-        'No se pudieron consultar las subastas activas.',
-      )
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+        setError(
+          'No se pudieron consultar las subastas activas.',
+        )
+      } finally {
+        setIsLoading(false)
+      }
+    }, [])
 
   useEffect(() => {
     void loadAuctions()
   }, [loadAuctions])
 
   useEffect(() => {
-    const clockId = window.setInterval(() => {
-      setCurrentTime(Date.now())
-    }, 30_000)
+    const clockId =
+      window.setInterval(() => {
+        setCurrentTime(Date.now())
+      }, 30_000)
 
     return () => {
       window.clearInterval(clockId)
@@ -199,9 +276,10 @@ export function CollaboratorAuctionsPage() {
   }, [])
 
   useEffect(() => {
-    const refreshId = window.setInterval(() => {
-      void loadAuctions()
-    }, 15_000)
+    const refreshId =
+      window.setInterval(() => {
+        void loadAuctions()
+      }, 15_000)
 
     return () => {
       window.clearInterval(refreshId)
@@ -211,19 +289,24 @@ export function CollaboratorAuctionsPage() {
   const metrics = useMemo(() => {
     return {
       active: auctions.length,
+
       leading: auctions.filter(
         (auction) =>
           auction.currentWinnerUserId ===
           session?.email,
       ).length,
+
       withBids: auctions.filter(
-        (auction) => auction.bidCount > 0,
+        (auction) =>
+          auction.bidCount > 0,
       ).length,
+
       endingSoon: auctions.filter(
         (auction) => {
           const remaining =
-            new Date(auction.endAt).getTime() -
-            currentTime
+            new Date(
+              auction.endAt,
+            ).getTime() - currentTime
 
           return (
             remaining > 0 &&
@@ -232,13 +315,21 @@ export function CollaboratorAuctionsPage() {
         },
       ).length,
     }
-  }, [auctions, currentTime, session?.email])
+  }, [
+    auctions,
+    currentTime,
+    session?.email,
+  ])
 
-  const openBidModal = (auction: Auction) => {
+  const openBidModal = (
+    auction: Auction,
+  ) => {
     setSelectedAuction(auction)
+
     setBidAmount(
       auction.nextMinimumAmount.toFixed(2),
     )
+
     setError('')
     setMessage('')
   }
@@ -257,6 +348,7 @@ export function CollaboratorAuctionsPage() {
     event: FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault()
+
     setError('')
     setMessage('')
 
@@ -264,6 +356,7 @@ export function CollaboratorAuctionsPage() {
       setError(
         'La sesión ha finalizado. Inicia sesión nuevamente.',
       )
+
       return
     }
 
@@ -271,18 +364,23 @@ export function CollaboratorAuctionsPage() {
       setError(
         'Solo los colaboradores pueden registrar ofertas.',
       )
+
       return
     }
 
-    const numericBidAmount = Number(bidAmount)
+    const numericBidAmount =
+      Number(bidAmount)
 
     if (
-      !Number.isFinite(numericBidAmount) ||
+      !Number.isFinite(
+        numericBidAmount,
+      ) ||
       numericBidAmount <= 0
     ) {
       setError(
         'Introduce un importe de oferta válido.',
       )
+
       return
     }
 
@@ -295,19 +393,23 @@ export function CollaboratorAuctionsPage() {
           selectedAuction.nextMinimumAmount,
         )}.`,
       )
+
       return
     }
 
     setIsSubmittingBid(true)
 
     try {
-      const bidResult = await placeBid(
-        {
-          auctionId: selectedAuction.id,
-          amount: numericBidAmount,
-        },
-        session,
-      )
+      const bidResult =
+        await placeBid(
+          {
+            auctionId:
+              selectedAuction.id,
+            amount:
+              numericBidAmount,
+          },
+          session,
+        )
 
       setMessage(
         `Oferta aceptada por ${formatCurrency(
@@ -360,8 +462,13 @@ export function CollaboratorAuctionsPage() {
             </div>
 
             <div>
-              <strong>Qroma Exchange</strong>
-              <span>Portal del Colaborador</span>
+              <strong>
+                Qroma Exchange
+              </strong>
+
+              <span>
+                Portal del Colaborador
+              </span>
             </div>
           </div>
 
@@ -378,46 +485,57 @@ export function CollaboratorAuctionsPage() {
         </div>
 
         <nav className="sidebar-navigation">
-          {collaboratorMenuItems.map((item) => {
-            const Icon = item.icon
-            const isActive =
-              item.path === location.pathname
+          {collaboratorMenuItems.map(
+            (item) => {
+              const Icon = item.icon
 
-            return (
-              <button
-                key={item.label}
-                className={
-                  isActive
-                    ? 'navigation-item active'
-                    : 'navigation-item'
-                }
-                type="button"
-                disabled={!item.path}
-                title={
-                  item.path
-                    ? item.label
-                    : `${item.label}: módulo en construcción`
-                }
-                onClick={() => {
-                  if (!item.path) {
-                    return
+              const isActive =
+                item.path ===
+                location.pathname
+
+              return (
+                <button
+                  key={item.label}
+                  className={
+                    isActive
+                      ? 'navigation-item active'
+                      : 'navigation-item'
                   }
-
-                  navigate(item.path)
-
-                  if (window.innerWidth <= 900) {
-                    setIsSidebarOpen(false)
+                  type="button"
+                  disabled={!item.path}
+                  title={
+                    item.path
+                      ? item.label
+                      : `${item.label}: módulo en construcción`
                   }
-                }}
-              >
-                <Icon size={19} />
-                <span>{item.label}</span>
-              </button>
-            )
-          })}
+                  onClick={() => {
+                    if (!item.path) {
+                      return
+                    }
+
+                    navigate(item.path)
+
+                    if (
+                      window.innerWidth <= 900
+                    ) {
+                      setIsSidebarOpen(
+                        false,
+                      )
+                    }
+                  }}
+                >
+                  <Icon size={19} />
+
+                  <span>
+                    {item.label}
+                  </span>
+                </button>
+              )
+            },
+          )}
         </nav>
 
-<SidebarSessionFooter />
+        <SidebarSessionFooter />
       </aside>
 
       {isSidebarOpen && (
@@ -442,7 +560,9 @@ export function CollaboratorAuctionsPage() {
                   ? 'Ocultar menú lateral'
                   : 'Mostrar menú lateral'
               }
-              aria-expanded={isSidebarOpen}
+              aria-expanded={
+                isSidebarOpen
+              }
               onClick={() =>
                 setIsSidebarOpen(
                   (currentValue) =>
@@ -454,12 +574,18 @@ export function CollaboratorAuctionsPage() {
             </button>
 
             <div>
-              <span>Portal del Colaborador</span>
-              <h1>Subastas activas</h1>
+              <span>
+                Portal del Colaborador
+              </span>
+
+              <h1>
+                Subastas activas
+              </h1>
 
               <p>
-                Consulta los equipos disponibles y
-                registra una oferta válida.
+                Consulta los equipos disponibles,
+                revisa sus fotografías y registra
+                una oferta válida.
               </p>
             </div>
           </div>
@@ -474,8 +600,6 @@ export function CollaboratorAuctionsPage() {
                 {session?.roleLabel}
               </span>
             </div>
-
-
           </div>
         </header>
 
@@ -490,7 +614,9 @@ export function CollaboratorAuctionsPage() {
             <button
               type="button"
               aria-label="Cerrar error"
-              onClick={() => setError('')}
+              onClick={() =>
+                setError('')
+              }
             >
               ×
             </button>
@@ -508,7 +634,9 @@ export function CollaboratorAuctionsPage() {
             <button
               type="button"
               aria-label="Cerrar mensaje"
-              onClick={() => setMessage('')}
+              onClick={() =>
+                setMessage('')
+              }
             >
               ×
             </button>
@@ -520,8 +648,13 @@ export function CollaboratorAuctionsPage() {
             <Gavel size={22} />
 
             <div>
-              <strong>{metrics.active}</strong>
-              <span>Subastas activas</span>
+              <strong>
+                {metrics.active}
+              </strong>
+
+              <span>
+                Subastas activas
+              </span>
             </div>
           </article>
 
@@ -529,7 +662,10 @@ export function CollaboratorAuctionsPage() {
             <Trophy size={22} />
 
             <div>
-              <strong>{metrics.leading}</strong>
+              <strong>
+                {metrics.leading}
+              </strong>
+
               <span>Liderando</span>
             </div>
           </article>
@@ -538,7 +674,10 @@ export function CollaboratorAuctionsPage() {
             <TrendingUp size={22} />
 
             <div>
-              <strong>{metrics.withBids}</strong>
+              <strong>
+                {metrics.withBids}
+              </strong>
+
               <span>Con ofertas</span>
             </div>
           </article>
@@ -547,19 +686,26 @@ export function CollaboratorAuctionsPage() {
             <Timer size={22} />
 
             <div>
-              <strong>{metrics.endingSoon}</strong>
-              <span>Finalizan pronto</span>
+              <strong>
+                {metrics.endingSoon}
+              </strong>
+
+              <span>
+                Finalizan pronto
+              </span>
             </div>
           </article>
         </section>
 
         <section className="collaborator-auctions-toolbar">
           <div>
-            <strong>Catálogo disponible</strong>
+            <strong>
+              Catálogo disponible
+            </strong>
 
             <span>
-              La información de otros participantes
-              permanece protegida.
+              La información de otros
+              participantes permanece protegida.
             </span>
           </div>
 
@@ -596,8 +742,8 @@ export function CollaboratorAuctionsPage() {
             </h2>
 
             <p>
-              Vuelve a consultar más tarde para
-              revisar nuevas publicaciones.
+              Vuelve a consultar más tarde
+              para revisar nuevas publicaciones.
             </p>
           </section>
         ) : (
@@ -612,120 +758,139 @@ export function CollaboratorAuctionsPage() {
                   className="collaborator-auction-card"
                   key={auction.id}
                 >
-                  <div className="collaborator-auction-card-heading">
-                    <div className="auction-card-icon">
-                      <PackageCheck size={29} />
+                  <AuctionImage
+                    auction={auction}
+                  />
+
+                  <div className="collaborator-auction-card-content">
+                    <div className="collaborator-auction-card-heading">
+                      <div className="auction-card-icon">
+                        <PackageCheck
+                          size={29}
+                        />
+                      </div>
+
+                      <div>
+                        <span>
+                          {auction.assetCode ??
+                            auction.assetId}
+                        </span>
+
+                        <h2>
+                          {auction.assetName}
+                        </h2>
+                      </div>
+
+                      {isLeading && (
+                        <span className="status-chip success">
+                          Liderando
+                        </span>
+                      )}
                     </div>
 
-                    <div>
-                      <span>
-                        {auction.assetCode ??
-                          auction.assetId}
-                      </span>
+                    <div className="collaborator-auction-values">
+                      <div>
+                        <span>
+                          Importe actual
+                        </span>
 
-                      <h2>
-                        {auction.assetName}
-                      </h2>
+                        <strong>
+                          {formatCurrency(
+                            auction.currentAmount,
+                          )}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>
+                          Próxima oferta mínima
+                        </span>
+
+                        <strong>
+                          {formatCurrency(
+                            auction.nextMinimumAmount,
+                          )}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>
+                          Incremento mínimo
+                        </span>
+
+                        <strong>
+                          {formatCurrency(
+                            auction.minimumIncrement,
+                          )}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>
+                          Número de ofertas
+                        </span>
+
+                        <strong>
+                          {auction.bidCount}
+                        </strong>
+                      </div>
                     </div>
 
-                    {isLeading && (
-                      <span className="status-chip success">
-                        Liderando
-                      </span>
+                    <div className="collaborator-auction-period">
+                      <CalendarClock
+                        size={19}
+                      />
+
+                      <div>
+                        <strong>
+                          Tiempo restante
+                        </strong>
+
+                        <span>
+                          {getRemainingTime(
+                            auction.endAt,
+                            currentTime,
+                          )}
+                        </span>
+
+                        <small>
+                          Cierre:{' '}
+                          {formatDate(
+                            auction.endAt,
+                          )}
+                        </small>
+                      </div>
+                    </div>
+
+                    {auction.observations && (
+                      <p className="collaborator-auction-observations">
+                        {auction.observations}
+                      </p>
                     )}
+
+                    <button
+                      className="primary-button collaborator-bid-button"
+                      type="button"
+                      disabled={isLeading}
+                      onClick={() =>
+                        openBidModal(
+                          auction,
+                        )
+                      }
+                    >
+                      {isLeading ? (
+                        <>
+                          <Trophy size={18} />
+                          Tu oferta está liderando
+                        </>
+                      ) : (
+                        <>
+                          <Gavel size={18} />
+                          Registrar oferta
+                        </>
+                      )}
+                    </button>
                   </div>
-
-                  <div className="collaborator-auction-values">
-                    <div>
-                      <span>Importe actual</span>
-
-                      <strong>
-                        {formatCurrency(
-                          auction.currentAmount,
-                        )}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <span>
-                        Próxima oferta mínima
-                      </span>
-
-                      <strong>
-                        {formatCurrency(
-                          auction.nextMinimumAmount,
-                        )}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <span>Incremento mínimo</span>
-
-                      <strong>
-                        {formatCurrency(
-                          auction.minimumIncrement,
-                        )}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <span>Número de ofertas</span>
-
-                      <strong>
-                        {auction.bidCount}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div className="collaborator-auction-period">
-                    <CalendarClock size={19} />
-
-                    <div>
-                      <strong>
-                        Tiempo restante
-                      </strong>
-
-                      <span>
-                        {getRemainingTime(
-                          auction.endAt,
-                          currentTime,
-                        )}
-                      </span>
-
-                      <small>
-                        Cierre: {formatDate(
-                          auction.endAt,
-                        )}
-                      </small>
-                    </div>
-                  </div>
-
-                  {auction.observations && (
-                    <p className="collaborator-auction-observations">
-                      {auction.observations}
-                    </p>
-                  )}
-
-                  <button
-                    className="primary-button collaborator-bid-button"
-                    type="button"
-                    disabled={isLeading}
-                    onClick={() =>
-                      openBidModal(auction)
-                    }
-                  >
-                    {isLeading ? (
-                      <>
-                        <Trophy size={18} />
-                        Tu oferta está liderando
-                      </>
-                    ) : (
-                      <>
-                        <Gavel size={18} />
-                        Registrar oferta
-                      </>
-                    )}
-                  </button>
                 </article>
               )
             })}
@@ -743,7 +908,9 @@ export function CollaboratorAuctionsPage() {
           >
             <div className="asset-modal-heading">
               <div>
-                <span>Registrar oferta</span>
+                <span>
+                  Registrar oferta
+                </span>
 
                 <h2 id="bid-modal-title">
                   {selectedAuction.assetName}
@@ -760,9 +927,16 @@ export function CollaboratorAuctionsPage() {
               </button>
             </div>
 
+            <AuctionImage
+              auction={selectedAuction}
+              variant="detail"
+            />
+
             <div className="collaborator-bid-summary">
               <div>
-                <span>Importe actual</span>
+                <span>
+                  Importe actual
+                </span>
 
                 <strong>
                   {formatCurrency(
@@ -772,7 +946,9 @@ export function CollaboratorAuctionsPage() {
               </div>
 
               <div>
-                <span>Incremento mínimo</span>
+                <span>
+                  Incremento mínimo
+                </span>
 
                 <strong>
                   {formatCurrency(
@@ -794,7 +970,9 @@ export function CollaboratorAuctionsPage() {
               </div>
 
               <div>
-                <span>Tiempo restante</span>
+                <span>
+                  Tiempo restante
+                </span>
 
                 <strong>
                   {getRemainingTime(
@@ -820,7 +998,8 @@ export function CollaboratorAuctionsPage() {
                   id="bid-amount"
                   type="number"
                   min={
-                    selectedAuction.nextMinimumAmount
+                    selectedAuction
+                      .nextMinimumAmount
                   }
                   step="0.01"
                   value={bidAmount}
@@ -829,6 +1008,7 @@ export function CollaboratorAuctionsPage() {
                     setBidAmount(
                       event.target.value,
                     )
+
                     setError('')
                   }}
                 />
@@ -837,7 +1017,8 @@ export function CollaboratorAuctionsPage() {
               <small className="auction-field-help">
                 Debes ofrecer como mínimo{' '}
                 {formatCurrency(
-                  selectedAuction.nextMinimumAmount,
+                  selectedAuction
+                    .nextMinimumAmount,
                 )}
                 .
               </small>
@@ -847,7 +1028,10 @@ export function CollaboratorAuctionsPage() {
                   className="auction-form-message error"
                   role="alert"
                 >
-                  <CircleAlert size={19} />
+                  <CircleAlert
+                    size={19}
+                  />
+
                   <span>{error}</span>
                 </div>
               )}
@@ -857,9 +1041,9 @@ export function CollaboratorAuctionsPage() {
 
                 <p>
                   Al confirmar, la oferta quedará
-                  registrada. El resto de participantes
-                  no verá el nombre ni el correo de tu
-                  cuenta.
+                  registrada. El resto de
+                  participantes no verá el nombre
+                  ni el correo de tu cuenta.
                 </p>
               </div>
 
