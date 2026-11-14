@@ -4,6 +4,13 @@ export type UserRole =
   | 'ACCOUNTING'
   | 'SOCIAL_SERVICES'
 
+export interface UserProfile {
+  phone: string
+  department: string
+  position: string
+  bio: string
+}
+
 export interface DemoUser {
   email: string
   password: string
@@ -11,6 +18,7 @@ export interface DemoUser {
   role: UserRole
   roleLabel: string
   portalPath: string
+  profile?: UserProfile
 }
 
 export interface AuthSession {
@@ -19,6 +27,7 @@ export interface AuthSession {
   role: UserRole
   roleLabel: string
   portalPath: string
+  profile: UserProfile
 }
 
 export interface LoginResult {

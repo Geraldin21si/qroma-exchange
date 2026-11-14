@@ -49,20 +49,28 @@ const accountingMenuItems: AccountingMenuItem[] = [
     icon: LayoutDashboard,
   },
   {
+    label: 'Inventario valorizado',
+    path: '/contabilidad/inventario',
+    icon: LayoutDashboard,
+  },
+  {
     label: 'Resultados de subastas',
     path: '/contabilidad/subastas',
     icon: TrendingUp,
   },
   {
     label: 'Pagos validados',
+    path: '/contabilidad/pagos',
     icon: CheckCircle2,
   },
   {
     label: 'Comprobantes',
+    path: '/contabilidad/comprobantes',
     icon: FileText,
   },
   {
     label: 'Auditoría',
+    path: '/contabilidad/auditoria',
     icon: ShieldCheck,
   },
 ]

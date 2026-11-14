@@ -71,6 +71,18 @@ service cloud.firestore {
         if false;
     }
 
+    match /generatedDocuments/{documentId} {
+      allow read:
+        if isAuthenticated();
+
+      /*
+       * Los documentos automáticos solo los crean
+       * las Cloud Functions mediante Admin SDK.
+       */
+      allow create, update, delete:
+        if false;
+    }
+
     match /notifications/{notificationId} {
       allow read, create, update:
         if isAuthenticated();
@@ -95,6 +107,10 @@ service cloud.firestore {
         if false;
     }
 
+    /*
+     * Todo lo que no tenga una regla específica
+     * queda bloqueado.
+     */
     match /{document=**} {
       allow read, write:
         if false;

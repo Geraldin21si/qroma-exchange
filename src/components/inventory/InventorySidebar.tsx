@@ -59,6 +59,7 @@ const inventoryMenuItems: InventoryMenuItem[] = [
 
   {
     label: 'Auditoría',
+    path: '/ti/auditoria',
     icon: ClipboardList,
   },
 ]

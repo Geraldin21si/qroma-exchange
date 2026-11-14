@@ -630,13 +630,8 @@ export async function getReportedPayments():
   Promise<Payment[]> {
   await ensureFirebaseSession()
 
-  const reportedPaymentsQuery = query(
-    collection(db, PAYMENTS_COLLECTION),
-    where('status', '==', 'REPORTED'),
-  )
-
   const snapshot = await getDocs(
-    reportedPaymentsQuery,
+    collection(db, PAYMENTS_COLLECTION),
   )
 
   return snapshot.docs
@@ -646,10 +641,10 @@ export async function getReportedPayments():
     .sort(
       (firstPayment, secondPayment) =>
         new Date(
-          secondPayment.reportedAt,
+          secondPayment.reportedAt ?? secondPayment.updatedAt,
         ).getTime() -
         new Date(
-          firstPayment.reportedAt,
+          firstPayment.reportedAt ?? firstPayment.updatedAt,
         ).getTime(),
     )
 }

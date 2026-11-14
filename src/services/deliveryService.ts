@@ -871,30 +871,46 @@ export async function getDeliveryByPurchaseId(
 }
 
 export async function confirmRecipientReceipt(
-  input: ConfirmRecipientReceiptInput,
+  input:
+    ConfirmRecipientReceiptInput,
   session: AuthSession,
 ): Promise<Delivery> {
   await ensureFirebaseSession()
 
-  if (session.role !== 'COLLABORATOR') {
+  if (
+    session.role !==
+    'COLLABORATOR'
+  ) {
     throw new Error(
       'Solo el colaborador adjudicatario puede confirmar la recepción.',
     )
   }
 
-  if (!input.recipientConfirmation) {
+  if (
+    !input.recipientConfirmation
+  ) {
     throw new Error(
       'Debes confirmar que recibiste el activo.',
     )
   }
 
-  const recipientName = normalizeText(
-    input.recipientName,
-  )
+  if (
+    !input.recipientAcceptedTerms
+  ) {
+    throw new Error(
+      'Debes aceptar la declaración de conformidad y firma.',
+    )
+  }
 
-  const recipientDocument = normalizeText(
-    input.recipientDocument,
-  )
+  const recipientName =
+    normalizeText(
+      input.recipientName,
+    )
+
+  const recipientDocument =
+    normalizeText(
+      input.recipientDocument,
+    )
 
   if (!recipientName) {
     throw new Error(
@@ -908,11 +924,83 @@ export async function confirmRecipientReceipt(
     )
   }
 
-  const deliveryReference = doc(
-    db,
-    DELIVERIES_COLLECTION,
-    input.deliveryId,
-  )
+  const recipientSignatureUrl =
+    normalizeText(
+      input.recipientSignatureUrl,
+    )
+
+  const recipientSignatureStoragePath =
+    normalizeText(
+      input.recipientSignatureStoragePath,
+    )
+
+  const recipientSignatureFileName =
+    normalizeText(
+      input.recipientSignatureFileName,
+    )
+
+  const recipientSignatureContentType =
+    normalizeText(
+      input.recipientSignatureContentType,
+    )
+
+  const recipientSignatureUploadedAt =
+    normalizeText(
+      input.recipientSignatureUploadedAt,
+    )
+
+  if (
+    !recipientSignatureUrl ||
+    !recipientSignatureStoragePath ||
+    !recipientSignatureFileName ||
+    !recipientSignatureUploadedAt
+  ) {
+    throw new Error(
+      'La firma visual es obligatoria para confirmar la recepción.',
+    )
+  }
+
+  if (
+    !recipientSignatureStoragePath
+      .startsWith(
+        `delivery-signatures/${input.deliveryId}/recipient/`,
+      )
+  ) {
+    throw new Error(
+      'La firma no pertenece a la entrega seleccionada.',
+    )
+  }
+
+  if (
+    recipientSignatureContentType !==
+      'image/png'
+  ) {
+    throw new Error(
+      'La firma debe estar en formato PNG.',
+    )
+  }
+
+  const uploadedAtTime =
+    new Date(
+      recipientSignatureUploadedAt,
+    ).getTime()
+
+  if (
+    Number.isNaN(
+      uploadedAtTime,
+    )
+  ) {
+    throw new Error(
+      'La fecha de carga de la firma no es válida.',
+    )
+  }
+
+  const deliveryReference =
+    doc(
+      db,
+      DELIVERIES_COLLECTION,
+      input.deliveryId,
+    )
 
   return runTransaction(
     db,
@@ -922,18 +1010,26 @@ export async function confirmRecipientReceipt(
           deliveryReference,
         )
 
-      if (!deliverySnapshot.exists()) {
+      if (
+        !deliverySnapshot.exists()
+      ) {
         throw new Error(
           'La entrega seleccionada no existe.',
         )
       }
 
       const currentDelivery =
-        deliverySnapshot.data() as Delivery
+        deliverySnapshot.data() as
+          Delivery
 
       if (
-        currentDelivery.buyerUserId !==
-        session.email
+        normalizeText(
+          currentDelivery
+            .buyerUserId,
+        ).toLowerCase() !==
+        normalizeText(
+          session.email,
+        ).toLowerCase()
       ) {
         throw new Error(
           'La entrega no pertenece a la sesión actual.',
@@ -942,7 +1038,7 @@ export async function confirmRecipientReceipt(
 
       if (
         currentDelivery.status !==
-        'SCHEDULED'
+          'SCHEDULED'
       ) {
         throw new Error(
           'La entrega no admite confirmación en su estado actual.',
@@ -952,7 +1048,8 @@ export async function confirmRecipientReceipt(
       if (
         new Date(
           currentDelivery.scheduledAt,
-        ).getTime() > Date.now()
+        ).getTime() >
+        Date.now()
       ) {
         throw new Error(
           'La recepción no puede confirmarse antes de la fecha programada.',
@@ -961,76 +1058,162 @@ export async function confirmRecipientReceipt(
 
       if (
         currentDelivery
-          .recipientConfirmation
+          .recipientConfirmation ||
+        currentDelivery
+          .recipientSignatureStoragePath
       ) {
-        return currentDelivery
+        throw new Error(
+          'La recepción ya fue confirmada y firmada.',
+        )
       }
 
-      const now = new Date().toISOString()
+      const now =
+        new Date().toISOString()
 
-      const confirmedDelivery: Delivery = {
-        ...currentDelivery,
-        recipientName,
-        recipientDocument,
-        recipientConfirmation: true,
-        recipientConfirmedAt: now,
-        recipientConfirmedByUserId:
-          session.email,
-        recipientConfirmedByDisplayName:
-          session.displayName,
-        recipientObservation:
-          normalizeText(
-            input.recipientObservation,
-          ) || undefined,
-        updatedAt: now,
-      }
+      const confirmedDelivery:
+        Delivery = {
+          ...currentDelivery,
+
+          recipientName,
+
+          recipientDocument,
+
+          recipientConfirmation:
+            true,
+
+          recipientConfirmedAt:
+            now,
+
+          recipientConfirmedByUserId:
+            session.email
+              .trim()
+              .toLowerCase(),
+
+          recipientConfirmedByDisplayName:
+            session.displayName,
+
+          recipientObservation:
+            normalizeText(
+              input.recipientObservation,
+            ) || undefined,
+
+          recipientSignatureUrl,
+
+          recipientSignatureStoragePath,
+
+          recipientSignatureFileName,
+
+          recipientSignatureContentType:
+            'image/png',
+
+          recipientSignatureUploadedAt:
+            new Date(
+              recipientSignatureUploadedAt,
+            ).toISOString(),
+
+          recipientSignedAt:
+            now,
+
+          recipientSignedByUserId:
+            session.email
+              .trim()
+              .toLowerCase(),
+
+          recipientSignedByDisplayName:
+            session.displayName,
+
+          recipientAcceptedTerms:
+            true,
+
+          updatedAt: now,
+        }
 
       const auditId =
         `AUD-RECIPIENT-CONFIRMED-${currentDelivery.purchaseId}`
 
-      const auditReference = doc(
-        db,
-        AUDIT_COLLECTION,
-        auditId,
-      )
+      const auditReference =
+        doc(
+          db,
+          AUDIT_COLLECTION,
+          auditId,
+        )
 
-      const auditLog: AuditLog = {
-        id: auditId,
-        action:
-          'DELIVERY_RECIPIENT_CONFIRMED',
-        entityType: 'DELIVERY',
-        entityId: currentDelivery.id,
-        auctionId:
-          currentDelivery.auctionId,
-        assetId:
-          currentDelivery.assetId,
-        purchaseId:
-          currentDelivery.purchaseId,
-        invoiceId:
-          currentDelivery.invoiceId,
-        deliveryId:
-          currentDelivery.id,
-        actorUserId: session.email,
-        actorDisplayName:
-          session.displayName,
-        actorRole: session.role,
-        previousState: {
-          recipientConfirmation:
-            Boolean(
-              currentDelivery
-                .recipientConfirmation,
-            ),
-        },
-        newState: {
-          recipientConfirmation: true,
-          recipientName,
-          recipientDocument,
-          recipientConfirmedAt: now,
-        },
-        description:
-          `El colaborador confirmó la recepción de la entrega ${currentDelivery.id}.`,
-        createdAt: now,
-      }
+      const auditLog:
+        AuditLog = {
+          id: auditId,
+
+          action:
+            'DELIVERY_RECIPIENT_CONFIRMED',
+
+          entityType:
+            'DELIVERY',
+
+          entityId:
+            currentDelivery.id,
+
+          auctionId:
+            currentDelivery.auctionId,
+
+          assetId:
+            currentDelivery.assetId,
+
+          purchaseId:
+            currentDelivery.purchaseId,
+
+          invoiceId:
+            currentDelivery.invoiceId,
+
+          deliveryId:
+            currentDelivery.id,
+
+          actorUserId:
+            session.email,
+
+          actorDisplayName:
+            session.displayName,
+
+          actorRole:
+            session.role,
+
+          previousState: {
+            recipientConfirmation:
+              Boolean(
+                currentDelivery
+                  .recipientConfirmation,
+              ),
+
+            recipientSignature:
+              Boolean(
+                currentDelivery
+                  .recipientSignatureStoragePath,
+              ),
+          },
+
+          newState: {
+            recipientConfirmation:
+              true,
+
+            recipientName,
+
+            recipientDocument,
+
+            recipientConfirmedAt:
+              now,
+
+            recipientSignedAt:
+              now,
+
+            recipientSignatureStoragePath,
+
+            recipientAcceptedTerms:
+              true,
+          },
+
+          description:
+            `El colaborador confirmó y firmó la recepción de la entrega ${currentDelivery.id}.`,
+
+          createdAt: now,
+        }
 
       transaction.set(
         deliveryReference,
@@ -1049,6 +1232,7 @@ export async function confirmRecipientReceipt(
     },
   )
 }
+
 
 export async function completeDelivery(
   input: CompleteDeliveryInput,

@@ -68,12 +68,15 @@ const collaboratorMenuItems:
       icon: PackageCheck,
       path: '/colaborador/compras',
     },
-    {
-      label: 'Facturas y boletas',
-      icon: ReceiptText,
-    },
+{
+  label: 'Facturas y boletas',
+  path: '/colaborador/documentos',
+  icon: ReceiptText,
+},
+
     {
       label: 'Notificaciones',
+      path: '/colaborador/notificaciones',
       icon: Bell,
     },
   ]

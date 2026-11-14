@@ -1,10 +1,17 @@
 import {
   LogOut,
+  PencilLine,
   ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '../../store/AuthContext'
 
-export function SidebarSessionFooter() {
+interface SidebarSessionFooterProps {
+  onEditProfile?: () => void
+}
+
+export function SidebarSessionFooter({
+  onEditProfile,
+}: SidebarSessionFooterProps) {
   const { session, logout } = useAuth()
 
   if (!session) {
@@ -37,6 +44,19 @@ export function SidebarSessionFooter() {
           </span>
         </div>
       </div>
+
+      {onEditProfile && (
+        <button
+          className="sidebar-session-profile"
+          type="button"
+          onClick={onEditProfile}
+          title="Editar perfil"
+        >
+          <PencilLine size={16} />
+
+          <span>Editar perfil</span>
+        </button>
+      )}
 
       <button
         className="sidebar-session-logout"

@@ -1,0 +1,167 @@
+[2026-11-10T16:32:29.949Z] ----------------------------------------------------------------------
+[2026-11-10T16:32:29.961Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\gnunez\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only functions --debug
+[2026-11-10T16:32:29.962Z] CLI Version:   15.34.1
+[2026-11-10T16:32:29.962Z] Platform:      win32
+[2026-11-10T16:32:29.963Z] Node Version:  v24.22.1
+[2026-11-10T16:32:29.963Z] Detected Agent: unknown
+[2026-11-10T16:32:29.968Z] Time:          Tue Nov 10 2026 11:32:29 GMT-0500 (hora estándar de Colombia)
+[2026-11-10T16:32:29.969Z] ----------------------------------------------------------------------
+
+[2026-11-10T16:32:41.336Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[2026-11-10T16:32:41.337Z] > authorizing via signed-in user (gnunez@qroma.com.pe)
+[2026-11-10T16:32:41.338Z] [iam] checking project qroma-exchange-dev-pe for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[2026-11-10T16:32:41.371Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:41.372Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:41.373Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions [none]
+[2026-11-10T16:32:41.374Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions  x-goog-user-project=qroma-exchange-dev-pe
+[2026-11-10T16:32:41.374Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[2026-11-10T16:32:42.826Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions 200
+[2026-11-10T16:32:42.827Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[2026-11-10T16:32:42.828Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:42.828Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:42.829Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/qroma-exchange-dev-pe/serviceAccounts/qroma-exchange-dev-pe@appspot.gserviceaccount.com:testIamPermissions [none]
+[2026-11-10T16:32:42.829Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/qroma-exchange-dev-pe/serviceAccounts/qroma-exchange-dev-pe@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[2026-11-10T16:32:44.139Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/qroma-exchange-dev-pe/serviceAccounts/qroma-exchange-dev-pe@appspot.gserviceaccount.com:testIamPermissions 200
+[2026-11-10T16:32:44.140Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/qroma-exchange-dev-pe/serviceAccounts/qroma-exchange-dev-pe@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+
+=== Deploying to 'qroma-exchange-dev-pe'...
+
+i  deploying functions 
+Running command: npm --prefix "$RESOURCE_DIR" run build
+
+> build
+> tsc
+
++  functions: Finished running predeploy script. 
+[2026-11-10T16:32:52.820Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:52.822Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:52.823Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe [none]
+[2026-11-10T16:32:54.440Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe 200
+[2026-11-10T16:32:54.441Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe {"projectNumber":"811939647975","projectId":"qroma-exchange-dev-pe","lifecycleState":"ACTIVE","name":"Qroma Exchange DEV","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2026-10-27T01:26:12.602Z","parent":{"type":"organization","id":"994769960042"}}
+i  functions: preparing codebase default for deployment 
+i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[2026-11-10T16:32:54.459Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:54.459Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:32:54.460Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/qroma-exchange-dev-pe/adminSdkConfig [none]
+[2026-11-10T16:32:55.063Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/qroma-exchange-dev-pe/adminSdkConfig 200
+[2026-11-10T16:32:55.063Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/qroma-exchange-dev-pe/adminSdkConfig {"projectId":"qroma-exchange-dev-pe","storageBucket":"qroma-exchange-dev-pe.firebasestorage.app"}
+[2026-11-10T16:32:55.068Z] Validating nodejs source
+[2026-11-10T16:33:00.516Z] > [functions] package.json contents: {
+  "name": "functions",
+  "scripts": {
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "shell": "npm run build && firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log"
+  },
+  "engines": {
+    "node": "24"
+  },
+  "main": "lib/index.js",
+  "dependencies": {
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^7.0.0",
+    "pdf-lib": "^1.17.1"
+  },
+  "devDependencies": {
+    "firebase-functions-test": "^3.4.1",
+    "typescript": "^6.0.0"
+  },
+  "private": true
+}
+[2026-11-10T16:33:00.517Z] Building nodejs source
+i  functions: Loading and analyzing source code for codebase default to determine what to deploy 
+[2026-11-10T16:33:00.522Z] Could not find functions.yaml. Must use http discovery
+[2026-11-10T16:33:00.561Z] Found firebase-functions binary at 'C:\Proyectos\qroma-exchange\functions\node_modules\.bin\firebase-functions'
+Serving at port 8801
+
+[2026-11-10T16:33:06.940Z] Got response from /__/functions.yaml {"specVersion":"v1alpha1","endpoints":{"generateDocumentsOnDeliveryCompleted":{"availableMemoryMb":512,"timeoutSeconds":120,"minInstances":null,"maxInstances":null,"ingressSettings":null,"concurrency":null,"serviceAccountEmail":null,"vpc":null,"platform":"gcfv2","region":["southamerica-west1"],"labels":{},"eventTrigger":{"eventType":"google.cloud.firestore.document.v1.updated","eventFilters":{"database":"(default)","namespace":"(default)"},"eventFilterPathPatterns":{"document":"deliveries/{deliveryId}"},"retry":false},"entryPoint":"generateDocumentsOnDeliveryCompleted"}},"extensions":{},"requiredAPIs":[]}
+[2026-11-10T16:33:10.033Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:10.033Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:10.034Z] >>> [apiv2][query] GET https://cloudfunctions.googleapis.com/v1/projects/qroma-exchange-dev-pe/locations/-/functions [none]
+[2026-11-10T16:33:11.428Z] <<< [apiv2][status] GET https://cloudfunctions.googleapis.com/v1/projects/qroma-exchange-dev-pe/locations/-/functions 200
+[2026-11-10T16:33:11.429Z] <<< [apiv2][body] GET https://cloudfunctions.googleapis.com/v1/projects/qroma-exchange-dev-pe/locations/-/functions {}
+[2026-11-10T16:33:11.430Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:11.431Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:11.432Z] >>> [apiv2][query] GET https://cloudfunctions.googleapis.com/v2/projects/qroma-exchange-dev-pe/locations/-/functions filter=environment%3D%22GEN_2%22
+[2026-11-10T16:33:12.980Z] <<< [apiv2][status] GET https://cloudfunctions.googleapis.com/v2/projects/qroma-exchange-dev-pe/locations/-/functions 200
+[2026-11-10T16:33:12.980Z] <<< [apiv2][body] GET https://cloudfunctions.googleapis.com/v2/projects/qroma-exchange-dev-pe/locations/-/functions {"functions":[{"name":"projects/qroma-exchange-dev-pe/locations/southamerica-west1/functions/generateDocumentsOnDeliveryCompleted","buildConfig":{"build":"projects/811939647975/locations/southamerica-west1/builds/5db09559-2e83-4c5a-8ef8-88046b9ba8bf","runtime":"nodejs24","entryPoint":"generateDocumentsOnDeliveryCompleted","source":{"storageSource":{"bucket":"gcf-v2-sources-811939647975-southamerica-west1","object":"generateDocumentsOnDeliveryCompleted/function-source.zip","generation":"1794288677705095"}},"environmentVariables":{"GOOGLE_NODE_RUN_SCRIPTS":""},"dockerRepository":"projects/qroma-exchange-dev-pe/locations/southamerica-west1/repositories/gcf-artifacts","sourceProvenance":{"resolvedStorageSource":{"bucket":"gcf-v2-sources-811939647975-southamerica-west1","object":"generateDocumentsOnDeliveryCompleted/function-source.zip","generation":"1794288677705095"}},"dockerRegistry":"ARTIFACT_REGISTRY","serviceAccount":"projects/qroma-exchange-dev-pe/serviceAccounts/811939647975-compute@developer.gserviceaccount.com","automaticUpdatePolicy":{}},"state":"FAILED","updateTime":"2026-11-10T05:32:11.097566672Z","labels":{"deployment-tool":"cli-firebase","firebase-functions-hash":"7af4f54083319648b3d5ce59b6cc6fe564cf6780"},"stateMessages":[{"severity":"ERROR","type":"CloudRunServiceNotFound","message":"Cloud Run service projects/qroma-exchange-dev-pe/locations/southamerica-west1/services/generatedocumentsondeliverycompleted for the function was not found. The function will not work correctly. Please redeploy."},{"severity":"ERROR","type":"EventarcTriggerNotFound","message":"Eventarc trigger projects/qroma-exchange-dev-pe/locations/southamerica-west1/triggers/generatedocumentsondeliverycompleted-166942 for the function was not found. The function may not work correctly. Please redeploy."}],"environment":"GEN_2","url":"https://southamerica-west1-qroma-exchange-dev-pe.cloudfunctions.net/generateDocumentsOnDeliveryCompleted","createTime":"2026-11-10T05:31:19.025734862Z","satisfiesPzi":true}]}
+i  extensions: ensuring required API firebaseextensions.googleapis.com is enabled... 
+[2026-11-10T16:33:12.987Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[2026-11-10T16:33:12.988Z] > authorizing via signed-in user (gnunez@qroma.com.pe)
+[2026-11-10T16:33:12.988Z] [iam] checking project qroma-exchange-dev-pe for permissions ["firebase.projects.get","firebaseextensions.instances.list"]
+[2026-11-10T16:33:12.988Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:12.989Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:12.989Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions [none]
+[2026-11-10T16:33:12.989Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions  x-goog-user-project=qroma-exchange-dev-pe
+[2026-11-10T16:33:12.989Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions {"permissions":["firebase.projects.get","firebaseextensions.instances.list"]}
+[2026-11-10T16:33:14.349Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions 200
+[2026-11-10T16:33:14.350Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/qroma-exchange-dev-pe:testIamPermissions {"permissions":["firebase.projects.get","firebaseextensions.instances.list"]}
+[2026-11-10T16:33:14.351Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:14.351Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:14.352Z] >>> [apiv2][query] GET https://firebaseextensions.googleapis.com/v1beta/projects/qroma-exchange-dev-pe/instances pageSize=100&pageToken=
+[2026-11-10T16:33:15.824Z] <<< [apiv2][status] GET https://firebaseextensions.googleapis.com/v1beta/projects/qroma-exchange-dev-pe/instances 200
+[2026-11-10T16:33:15.824Z] <<< [apiv2][body] GET https://firebaseextensions.googleapis.com/v1beta/projects/qroma-exchange-dev-pe/instances {}
+[2026-11-10T16:33:15.825Z] Attempting to merge .env secret bindings {} into declared secrets...)}
+[2026-11-10T16:33:15.826Z] generateDocumentsOnDeliveryCompleted declared secrets: undefined
+i  functions: preparing functions directory for uploading... 
+i  functions: packaged C:\Proyectos\qroma-exchange\functions (95.76 KB) for uploading 
+[2026-11-10T16:33:16.063Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:16.063Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:16.064Z] >>> [apiv2][query] GET https://firestore.googleapis.com/v1/projects/qroma-exchange-dev-pe/databases/(default) [none]
+[2026-11-10T16:33:16.512Z] <<< [apiv2][status] GET https://firestore.googleapis.com/v1/projects/qroma-exchange-dev-pe/databases/(default) 200
+[2026-11-10T16:33:16.513Z] <<< [apiv2][body] GET https://firestore.googleapis.com/v1/projects/qroma-exchange-dev-pe/databases/(default) {"name":"projects/qroma-exchange-dev-pe/databases/(default)","uid":"fcf430bf-f1c3-405f-a993-1d010d754eb1","createTime":"2026-10-27T03:01:22.109244Z","updateTime":"2026-10-27T03:01:22.109244Z","locationId":"southamerica-west1","type":"FIRESTORE_NATIVE","concurrencyMode":"PESSIMISTIC","versionRetentionPeriod":"3600s","earliestVersionTime":"2026-11-10T15:33:17.551213Z","appEngineIntegrationMode":"DISABLED","pointInTimeRecoveryEnablement":"POINT_IN_TIME_RECOVERY_DISABLED","deleteProtectionState":"DELETE_PROTECTION_DISABLED","databaseEdition":"STANDARD","freeTier":true,"realtimeUpdatesMode":"REALTIME_UPDATES_MODE_ENABLED","etag":"IPWo/JXq/ZcDMOeZ9uX63JcD"}
+i  functions: ensuring required API run.googleapis.com is enabled... 
+i  functions: ensuring required API eventarc.googleapis.com is enabled... 
+i  functions: ensuring required API pubsub.googleapis.com is enabled... 
+i  functions: ensuring required API storage.googleapis.com is enabled... 
+i  functions: generating the service identity for pubsub.googleapis.com... 
+[2026-11-10T16:33:16.537Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:16.537Z] Checked if tokens are valid: true, expires at: 1794330372358
+i  functions: generating the service identity for eventarc.googleapis.com... 
+[2026-11-10T16:33:16.538Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:16.538Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:16.538Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/pubsub.googleapis.com:generateServiceIdentity [none]
+[2026-11-10T16:33:16.538Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/pubsub.googleapis.com:generateServiceIdentity  x-goog-user-project=811939647975
+[2026-11-10T16:33:16.538Z] >>> [apiv2][body] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/pubsub.googleapis.com:generateServiceIdentity {}
+[2026-11-10T16:33:16.539Z] >>> [apiv2][query] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/eventarc.googleapis.com:generateServiceIdentity [none]
+[2026-11-10T16:33:16.540Z] >>> [apiv2][(partial)header] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/eventarc.googleapis.com:generateServiceIdentity  x-goog-user-project=811939647975
+[2026-11-10T16:33:16.540Z] >>> [apiv2][body] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/eventarc.googleapis.com:generateServiceIdentity {}
+[2026-11-10T16:33:18.077Z] <<< [apiv2][status] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/pubsub.googleapis.com:generateServiceIdentity 200
+[2026-11-10T16:33:18.078Z] <<< [apiv2][body] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/pubsub.googleapis.com:generateServiceIdentity {"name":"operations/finished.DONE_OPERATION","done":true,"response":{"@type":"type.googleapis.com/google.api.serviceusage.v1beta1.ServiceIdentity","email":"service-811939647975@gcp-sa-pubsub.iam.gserviceaccount.com","uniqueId":"112533820118202690809"}}
+[2026-11-10T16:33:18.094Z] <<< [apiv2][status] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/eventarc.googleapis.com:generateServiceIdentity 200
+[2026-11-10T16:33:18.094Z] <<< [apiv2][body] POST https://serviceusage.googleapis.com/v1beta1/projects/811939647975/services/eventarc.googleapis.com:generateServiceIdentity {"name":"operations/finished.DONE_OPERATION","done":true,"response":{"@type":"type.googleapis.com/google.api.serviceusage.v1beta1.ServiceIdentity","email":"service-811939647975@gcp-sa-eventarc.iam.gserviceaccount.com","uniqueId":"110785617583499423965"}}
+[2026-11-10T16:33:18.100Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:18.101Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:18.102Z] >>> [apiv2][query] GET https://compute.googleapis.com/compute/v1/projects/811939647975 [none]
+[2026-11-10T16:33:19.583Z] <<< [apiv2][status] GET https://compute.googleapis.com/compute/v1/projects/811939647975 403
+[2026-11-10T16:33:19.584Z] <<< [apiv2][body] GET https://compute.googleapis.com/compute/v1/projects/811939647975 {"error":{"code":403,"message":"Compute Engine API has not been used in project 811939647975 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.","errors":[{"message":"Compute Engine API has not been used in project 811939647975 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.","domain":"usageLimits","reason":"accessNotConfigured","extendedHelp":"https://console.developers.google.com"}],"status":"PERMISSION_DENIED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"SERVICE_DISABLED","domain":"googleapis.com","metadata":{"containerInfo":"811939647975","service":"compute.googleapis.com","activationUrl":"https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975","consumer":"projects/811939647975","serviceTitle":"Compute Engine API"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"Compute Engine API has not been used in project 811939647975 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."},{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Google developers console API activation","url":"https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975"}]}]}}
+[2026-11-10T16:33:19.587Z] unable to look up default compute service account. Falling back to 811939647975-compute@developer.gserviceaccount.com. Error: {"name":"FirebaseError","children":[],"context":{"body":{"error":{"code":403,"message":"Compute Engine API has not been used in project 811939647975 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.","errors":[{"message":"Compute Engine API has not been used in project 811939647975 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.","domain":"usageLimits","reason":"accessNotConfigured","extendedHelp":"https://console.developers.google.com"}],"status":"PERMISSION_DENIED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"SERVICE_DISABLED","domain":"googleapis.com","metadata":{"containerInfo":"811939647975","service":"compute.googleapis.com","activationUrl":"https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975","consumer":"projects/811939647975","serviceTitle":"Compute Engine API"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"Compute Engine API has not been used in project 811939647975 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry."},{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Google developers console API activation","url":"https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975"}]}]}},"response":{"statusCode":403}},"exit":1,"message":"Request to https://compute.googleapis.com/compute/v1/projects/811939647975 had HTTP Error: 403, Compute Engine API has not been used in project 811939647975 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/compute.googleapis.com/overview?project=811939647975 then retry. If you enabled this API recently, wait a few minutes for the action to propagate to our systems and retry.","status":403}
+[2026-11-10T16:33:19.588Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:19.588Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:19.589Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/811939647975:getIamPolicy [none]
+[2026-11-10T16:33:21.207Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/811939647975:getIamPolicy 200
+[2026-11-10T16:33:21.207Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/811939647975:getIamPolicy {"version":1,"etag":"BwZf7nMfnX4=","bindings":[{"role":"roles/artifactregistry.serviceAgent","members":["serviceAccount:service-811939647975@gcp-sa-artifactregistry.iam.gserviceaccount.com"]},{"role":"roles/artifactregistry.writer","members":["serviceAccount:811939647975-compute@developer.gserviceaccount.com"]},{"role":"roles/cloudbuild.builds.builder","members":["serviceAccount:811939647975-compute@developer.gserviceaccount.com","serviceAccount:811939647975@cloudbuild.gserviceaccount.com"]},{"role":"roles/cloudbuild.serviceAgent","members":["serviceAccount:service-811939647975@gcp-sa-cloudbuild.iam.gserviceaccount.com"]},{"role":"roles/cloudfunctions.developer","members":["serviceAccount:github-action-1435933741@qroma-exchange-dev-pe.iam.gserviceaccount.com"]},{"role":"roles/cloudfunctions.standardServiceAgent","members":["serviceAccount:service-811939647975@gcf-admin-robot.iam.gserviceaccount.com"]},{"role":"roles/containerregistry.ServiceAgent","members":["serviceAccount:service-811939647975@containerregistry.iam.gserviceaccount.com"]},{"role":"roles/editor","members":["serviceAccount:811939647975@cloudservices.gserviceaccount.com"]},{"role":"roles/eventarc.eventReceiver","members":["serviceAccount:811939647975-compute@developer.gserviceaccount.com"]},{"role":"roles/eventarc.serviceAgent","members":["serviceAccount:service-811939647975@gcp-sa-eventarc.iam.gserviceaccount.com"]},{"role":"roles/firebase.managementServiceAgent","members":["serviceAccount:service-811939647975@gcp-sa-firebase.iam.gserviceaccount.com"]},{"role":"roles/firebase.sdkAdminServiceAgent","members":["serviceAccount:firebase-adminsdk-fbsvc@qroma-exchange-dev-pe.iam.gserviceaccount.com"]},{"role":"roles/firebaseauth.admin","members":["serviceAccount:firebase-adminsdk-fbsvc@qroma-exchange-dev-pe.iam.gserviceaccount.com","serviceAccount:github-action-1435933741@qroma-exchange-dev-pe.iam.gserviceaccount.com"]},{"role":"roles/firebasehosting.admin","members":["serviceAccount:github-action-1435933741@qroma-exchange-dev-pe.iam.gserviceaccount.com"]},{"role":"roles/firebasemods.serviceAgent","members":["serviceAccount:service-811939647975@gcp-sa-firebasemods.iam.gserviceaccount.com"]},{"role":"roles/firebaserules.system","members":["serviceAccount:service-811939647975@firebase-rules.iam.gserviceaccount.com"]},{"role":"roles/firebasestorage.serviceAgent","members":["serviceAccount:service-811939647975@gcp-sa-firebasestorage.iam.gserviceaccount.com"]},{"role":"roles/firestore.serviceAgent","members":["serviceAccount:service-811939647975@gcp-sa-firestore.iam.gserviceaccount.com"]},{"role":"roles/iam.serviceAccountTokenCreator","members":["serviceAccount:firebase-adminsdk-fbsvc@qroma-exchange-dev-pe.iam.gserviceaccount.com","serviceAccount:service-811939647975@gcp-sa-pubsub.iam.gserviceaccount.com"]},{"role":"roles/logging.logWriter","members":["serviceAccount:811939647975-compute@developer.gserviceaccount.com"]},{"role":"roles/owner","members":["user:gnunez@qroma.com.pe"]},{"role":"roles/run.invoker","members":["serviceAccount:811939647975-compute@developer.gserviceaccount.com"]},{"role":"roles/run.serviceAgent","members":["serviceAccount:service-811939647975@serverless-robot-prod.iam.gserviceaccount.com"]},{"role":"roles/run.viewer","members":["serviceAccount:github-action-1435933741@qroma-exchange-dev-pe.iam.gserviceaccount.com"]},{"role":"roles/serviceusage.apiKeysViewer","members":["serviceAccount:github-action-1435933741@qroma-exchange-dev-pe.iam.gserviceaccount.com"]},{"role":"roles/serviceusage.serviceUsageConsumer","members":["serviceAccount:github-action-1435933741@qroma-exchange-dev-pe.iam.gserviceaccount.com"]},{"role":"roles/storage.admin","members":["serviceAccount:firebase-adminsdk-fbsvc@qroma-exchange-dev-pe.iam.gserviceaccount.com"]}]}
+[2026-11-10T16:33:21.215Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:21.215Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:21.217Z] >>> [apiv2][query] GET https://cloudbilling.googleapis.com/v1/projects/qroma-exchange-dev-pe/billingInfo [none]
+[2026-11-10T16:33:21.217Z] >>> [apiv2][(partial)header] GET https://cloudbilling.googleapis.com/v1/projects/qroma-exchange-dev-pe/billingInfo  x-goog-user-project=qroma-exchange-dev-pe
+[2026-11-10T16:33:22.712Z] <<< [apiv2][status] GET https://cloudbilling.googleapis.com/v1/projects/qroma-exchange-dev-pe/billingInfo 200
+[2026-11-10T16:33:22.713Z] <<< [apiv2][body] GET https://cloudbilling.googleapis.com/v1/projects/qroma-exchange-dev-pe/billingInfo {"name":"projects/qroma-exchange-dev-pe/billingInfo","projectId":"qroma-exchange-dev-pe","billingAccountName":"billingAccounts/0102AF-081F34-49D166","billingEnabled":true}
+[2026-11-10T16:33:22.719Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:22.719Z] Checked if tokens are valid: true, expires at: 1794330372358
+[2026-11-10T16:33:22.719Z] >>> [apiv2][query] POST https://cloudfunctions.googleapis.com/v2/projects/qroma-exchange-dev-pe/locations/southamerica-west1/functions:generateUploadUrl [none]
+[2026-11-10T16:33:23.256Z] <<< [apiv2][status] POST https://cloudfunctions.googleapis.com/v2/projects/qroma-exchange-dev-pe/locations/southamerica-west1/functions:generateUploadUrl 200
+[2026-11-10T16:33:23.257Z] <<< [apiv2][body] POST https://cloudfunctions.googleapis.com/v2/projects/qroma-exchange-dev-pe/locations/southamerica-west1/functions:generateUploadUrl {"uploadUrl":"https://storage.googleapis.com/gcf-v2-uploads-811939647975.southamerica-west1.cloudfunctions.appspot.com/3c56df2b-797b-46bd-8071-c13a762ec83a.zip?GoogleAccessId=service-811939647975@gcf-admin-robot.iam.gserviceaccount.com&Expires=1794330204&Signature=vx65NqmnK9UHe01RG9NJMcD%2BYpbC2JZ6ow5LucY9qOsgjg6YjUzzwQ2X6E5qfR%2BfOMyAUPHQRtgmRpytVV2A6psPh4VqU8i48q9DafVV2tGFefCfRbv8i9h0fimLqd2YpIxUAN1HXG%2BXOdBkKJ7mGRGSVpbJC0WLr4JJ2IX2NqQv82Sg6TvzFlujAaTtirDvXbmzSsOAfgMZvC9ovRk4oq%2FjJXI%2BcFpVrMqmF3Fe7HyK3QHn6ds5Ub4krRsn%2FSp3cHlrh%2FdFi3PWBIwvJt4XAztseREzw9LeQe8HOR0OCdfNdM20NUCCp62rOYuyOmicDVKow7wT3jazboQcyD7L5A%3D%3D","storageSource":{"bucket":"gcf-v2-uploads-811939647975.southamerica-west1.cloudfunctions.appspot.com","object":"3c56df2b-797b-46bd-8071-c13a762ec83a.zip"}}
+[2026-11-10T16:33:23.258Z] >>> [apiv2][query] PUT https://storage.googleapis.com/gcf-v2-uploads-811939647975.southamerica-west1.cloudfunctions.appspot.com/3c56df2b-797b-46bd-8071-c13a762ec83a.zip GoogleAccessId=service-811939647975%40gcf-admin-robot.iam.gserviceaccount.com&Expires=1794330204&Signature=vx65NqmnK9UHe01RG9NJMcD%2BYpbC2JZ6ow5LucY9qOsgjg6YjUzzwQ2X6E5qfR%2BfOMyAUPHQRtgmRpytVV2A6psPh4VqU8i48q9DafVV2tGFefCfRbv8i9h0fimLqd2YpIxUAN1HXG%2BXOdBkKJ7mGRGSVpbJC0WLr4JJ2IX2NqQv82Sg6TvzFlujAaTtirDvXbmzSsOAfgMZvC9ovRk4oq%2FjJXI%2BcFpVrMqmF3Fe7HyK3QHn6ds5Ub4krRsn%2FSp3cHlrh%2FdFi3PWBIwvJt4XAztseREzw9LeQe8HOR0OCdfNdM20NUCCp62rOYuyOmicDVKow7wT3jazboQcyD7L5A%3D%3D
+[2026-11-10T16:33:23.259Z] >>> [apiv2][body] PUT https://storage.googleapis.com/gcf-v2-uploads-811939647975.southamerica-west1.cloudfunctions.appspot.com/3c56df2b-797b-46bd-8071-c13a762ec83a.zip [stream]
+[2026-11-10T16:33:24.071Z] <<< [apiv2][status] PUT https://storage.googleapis.com/gcf-v2-uploads-811939647975.southamerica-west1.cloudfunctions.appspot.com/3c56df2b-797b-46bd-8071-c13a762ec83a.zip 200
+[2026-11-10T16:33:24.072Z] <<< [apiv2][body] PUT https://storage.googleapis.com/gcf-v2-uploads-811939647975.southamerica-west1.cloudfunctions.appspot.com/3c56df2b-797b-46bd-8071-c13a762ec83a.zip [omitted]
++  functions: functions source uploaded successfully 
+
+Error: [generateDocumentsOnDeliveryCompleted(southamerica-west1)] Changing from an HTTPS function to a background triggered function is not allowed. Please delete your function and create a new one instead.

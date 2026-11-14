@@ -57,14 +57,17 @@ const collaboratorMenuItems: CollaboratorMenuItem[] = [
   path: '/colaborador/compras',
 },
 
-  {
-    label: 'Facturas y boletas',
-    icon: ReceiptText,
-  },
-  {
-    label: 'Notificaciones',
-    icon: Bell,
-  },
+{
+  label: 'Facturas y boletas',
+  path: '/colaborador/documentos',
+  icon: ReceiptText,
+},
+
+    {
+      label: 'Notificaciones',
+      path: '/colaborador/notificaciones',
+      icon: Bell,
+    },
 ]
 
 function formatCurrency(value: number) {

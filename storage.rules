@@ -13,9 +13,42 @@ service firebase.storage {
       );
     }
 
-    function isWithinMaximumSize() {
+    function isWithinMaximumImageSize() {
       return request.resource.size
         <= 5 * 1024 * 1024;
+    }
+
+    function isAllowedSignature() {
+      return request.resource.contentType
+        == 'image/png';
+    }
+
+    function isWithinMaximumSignatureSize() {
+      return request.resource.size
+        <= 2 * 1024 * 1024;
+    }
+
+    match /invoice-documents/{purchaseId}/{invoiceId}/{fileName} {
+      allow read:
+        if isAuthenticated();
+
+      allow create, update:
+        if isAuthenticated()
+        && request.resource.size
+          <= 10 * 1024 * 1024
+        && request.resource.contentType
+          == 'application/pdf';
+
+      allow delete:
+        if false;
+    }
+
+    match /generated-documents/{purchaseId}/{documentType}/{fileName} {
+      allow read:
+        if isAuthenticated();
+
+      allow create, update, delete:
+        if false;
     }
 
     match /auction-assets/{auctionId}/cover/{fileName} {
@@ -25,13 +58,48 @@ service firebase.storage {
       allow create:
         if isAuthenticated()
         && isAllowedAuctionImage()
-        && isWithinMaximumSize();
+        && isWithinMaximumImageSize();
 
       allow update:
         if false;
 
       allow delete:
         if isAuthenticated();
+    }
+
+    /*
+     * El colaborador puede crear la firma o
+     * reemplazarla durante un reintento previo a
+     * confirmar Firestore. Después de confirmar,
+     * la interfaz y deliveryService bloquean una
+     * segunda confirmación.
+     */
+    match /delivery-signatures/{deliveryId}/recipient/{fileName} {
+      allow read:
+        if isAuthenticated();
+
+      allow create, update:
+        if isAuthenticated()
+        && fileName
+          == 'firma-colaborador.png'
+        && isAllowedSignature()
+        && isWithinMaximumSignatureSize();
+
+      /*
+       * delete se permite únicamente para limpiar
+       * una carga temporal si Firestore rechaza la
+       * confirmación.
+       */
+      allow delete:
+        if isAuthenticated();
+    }
+
+    match /delivery-signatures/{deliveryId}/ti/{fileName} {
+      allow read:
+        if isAuthenticated();
+
+      allow create, update, delete:
+        if false;
     }
 
     match /{allPaths=**} {

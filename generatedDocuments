@@ -1,0 +1,51 @@
+export type GeneratedDocumentType =
+  | 'QROMA_PURCHASE_RECEIPT'
+  | 'DELIVERY_ACT'
+  | 'OFFICIAL_INVOICE'
+  | 'OFFICIAL_RECEIPT'
+
+export interface GeneratedDocument {
+  id: string
+  documentNumber: string
+  documentType: GeneratedDocumentType
+
+  purchaseId: string
+  auctionId: string
+  assetId: string
+  paymentId: string
+  invoiceId?: string
+  deliveryId: string
+
+  buyerUserId: string
+  buyerDisplayName: string
+  buyerEmail: string
+
+  assetName: string
+  assetCode?: string
+  serialNumber?: string
+  amount: number
+  currency: 'PEN'
+
+  status: 'GENERATING' | 'AVAILABLE' | 'FAILED'
+
+  fileName?: string
+  storagePath?: string
+  downloadUrl?: string
+  contentType?: 'application/pdf'
+
+  verificationCode?: string
+  sha256?: string
+  version: number
+
+  generatedAt?: string
+  generatedBy: 'QROMA_EXCHANGE_SYSTEM'
+
+  recipientSignedAt?: string
+  recipientSignedByUserId?: string
+
+  tiValidatedAt?: string
+  tiValidatedByUserId?: string
+
+  createdAt: string
+  updatedAt: string
+}

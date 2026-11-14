@@ -18,6 +18,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -26,6 +27,10 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom'
+import {
+  uploadInvoiceDocument,
+  validateInvoiceDocument,
+} from '../../services/invoiceDocumentService'
 import {
   getRequestedInvoices,
   registerInvoice,
@@ -57,34 +62,45 @@ const socialServicesMenuItems:
     },
     {
       label: 'Facturas emitidas',
+      path: '/servicios-sociales/facturas-emitidas',
       icon: ReceiptText,
     },
     {
       label: 'Notificaciones',
+      path: '/servicios-sociales/notificaciones',
       icon: Bell,
     },
     {
       label: 'Auditoría',
+      path: '/servicios-sociales/auditoria',
       icon: ShieldCheck,
     },
   ]
 
 function toDateInput(date: Date) {
-  const offset = date.getTimezoneOffset()
+  const offset =
+    date.getTimezoneOffset()
 
-  const localDate = new Date(
-    date.getTime() - offset * 60_000,
-  )
+  const localDate =
+    new Date(
+      date.getTime() -
+        offset * 60_000,
+    )
 
-  return localDate.toISOString().slice(0, 10)
+  return localDate
+    .toISOString()
+    .slice(0, 10)
 }
 
 function formatCurrency(value: number) {
-  return new Intl.NumberFormat('es-PE', {
-    style: 'currency',
-    currency: 'PEN',
-    minimumFractionDigits: 2,
-  }).format(value)
+  return new Intl.NumberFormat(
+    'es-PE',
+    {
+      style: 'currency',
+      currency: 'PEN',
+      minimumFractionDigits: 2,
+    },
+  ).format(value)
 }
 
 function formatDate(value?: string) {
@@ -92,7 +108,17 @@ function formatDate(value?: string) {
     return 'Sin información'
   }
 
-  return new Date(value).toLocaleString(
+  const date = new Date(value)
+
+  if (
+    Number.isNaN(
+      date.getTime(),
+    )
+  ) {
+    return value
+  }
+
+  return date.toLocaleString(
     'es-PE',
     {
       dateStyle: 'medium',
@@ -104,33 +130,50 @@ function formatDate(value?: string) {
 export function SocialServicesInvoicesPage() {
   const navigate = useNavigate()
   const location = useLocation()
- const { session } = useAuth()
+  const { session } = useAuth()
 
-  const [isSidebarOpen, setIsSidebarOpen] =
-    useState(() => window.innerWidth > 900)
-
-  const [invoices, setInvoices] = useState<
-    Invoice[]
-  >([])
-
-  const [purchases, setPurchases] = useState<
-    Purchase[]
-  >([])
-
-  const [selectedInvoice, setSelectedInvoice] =
-    useState<Invoice | null>(null)
-
-  const [invoiceNumber, setInvoiceNumber] =
-    useState('')
-
-  const [issueDate, setIssueDate] = useState(
-    () => toDateInput(new Date()),
-  )
+  const fileInputReference =
+    useRef<HTMLInputElement | null>(
+      null,
+    )
 
   const [
-    sharePointFileName,
-    setSharePointFileName,
+    isSidebarOpen,
+    setIsSidebarOpen,
+  ] = useState(
+    () => window.innerWidth > 900,
+  )
+
+  const [invoices, setInvoices] =
+    useState<Invoice[]>([])
+
+  const [purchases, setPurchases] =
+    useState<Purchase[]>([])
+
+  const [
+    selectedInvoice,
+    setSelectedInvoice,
+  ] = useState<Invoice | null>(null)
+
+  const [
+    invoiceNumber,
+    setInvoiceNumber,
   ] = useState('')
+
+  const [issueDate, setIssueDate] =
+    useState(
+      () => toDateInput(new Date()),
+    )
+
+  const [
+    invoiceFile,
+    setInvoiceFile,
+  ] = useState<File | null>(null)
+
+  const [
+    uploadProgress,
+    setUploadProgress,
+  ] = useState(0)
 
   const [
     sharePointDocumentId,
@@ -142,91 +185,111 @@ export function SocialServicesInvoicesPage() {
     setSharePointWebUrl,
   ] = useState('')
 
-  const [observation, setObservation] =
-    useState('')
+  const [
+    observation,
+    setObservation,
+  ] = useState('')
 
   const [isLoading, setIsLoading] =
     useState(true)
 
-  const [isRegistering, setIsRegistering] =
-    useState(false)
+  const [
+    isRegistering,
+    setIsRegistering,
+  ] = useState(false)
 
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+  const [error, setError] =
+    useState('')
 
-  const loadInvoices = useCallback(async () => {
-    setIsLoading(true)
-    setError('')
+  const [message, setMessage] =
+    useState('')
 
-    try {
-      const [
-        requestedInvoices,
-        storedPurchases,
-      ] = await Promise.all([
-        getRequestedInvoices(),
-        getPurchases(),
-      ])
+  const loadInvoices =
+    useCallback(async () => {
+      setIsLoading(true)
+      setError('')
 
-      setInvoices(requestedInvoices)
-      setPurchases(storedPurchases)
+      try {
+        const [
+          requestedInvoices,
+          storedPurchases,
+        ] = await Promise.all([
+          getRequestedInvoices(),
+          getPurchases(),
+        ])
 
-      setSelectedInvoice(
-        (currentInvoice) => {
-          if (!currentInvoice) {
-            return null
-          }
+        setInvoices(
+          requestedInvoices,
+        )
 
-          return (
-            requestedInvoices.find(
-              (invoice) =>
-                invoice.id ===
-                currentInvoice.id,
-            ) ?? null
-          )
-        },
-      )
-    } catch (requestError) {
-      console.error(
-        'No se pudieron cargar las facturas:',
-        requestError,
-      )
+        setPurchases(
+          storedPurchases,
+        )
 
-      setError(
-        'No se pudieron consultar las facturas solicitadas.',
-      )
-    } finally {
-      setIsLoading(false)
-    }
-  }, [])
+        setSelectedInvoice(
+          (currentInvoice) => {
+            if (!currentInvoice) {
+              return null
+            }
+
+            return (
+              requestedInvoices.find(
+                (invoice) =>
+                  invoice.id ===
+                  currentInvoice.id,
+              ) ?? null
+            )
+          },
+        )
+      } catch (requestError) {
+        console.error(
+          'No se pudieron cargar las facturas:',
+          requestError,
+        )
+
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : 'No se pudieron consultar las facturas solicitadas.',
+        )
+      } finally {
+        setIsLoading(false)
+      }
+    }, [])
 
   useEffect(() => {
     void loadInvoices()
   }, [loadInvoices])
 
-  const purchaseById = useMemo(() => {
-    return new Map(
-      purchases.map((purchase) => [
-        purchase.id,
-        purchase,
-      ]),
-    )
-  }, [purchases])
+  const purchaseById =
+    useMemo(() => {
+      return new Map(
+        purchases.map(
+          (purchase) => [
+            purchase.id,
+            purchase,
+          ],
+        ),
+      )
+    }, [purchases])
 
-  const selectedPurchase = selectedInvoice
-    ? purchaseById.get(
-        selectedInvoice.purchaseId,
-      ) ?? null
-    : null
+  const selectedPurchase =
+    selectedInvoice
+      ? purchaseById.get(
+          selectedInvoice.purchaseId,
+        ) ?? null
+      : null
 
   const metrics = useMemo(() => {
-    const totalAmount = invoices.reduce(
-      (total, invoice) =>
-        total + invoice.amount,
-      0,
-    )
+    const totalAmount =
+      invoices.reduce(
+        (total, invoice) =>
+          total + invoice.amount,
+        0,
+      )
 
-    const requestedToday = invoices.filter(
-      (invoice) => {
+    const requestedToday =
+      invoices.filter((invoice) => {
         const requestedAt =
           invoice.requestedAt ??
           invoice.createdAt
@@ -237,31 +300,51 @@ export function SocialServicesInvoicesPage() {
           ).toDateString() ===
           new Date().toDateString()
         )
-      },
-    ).length
+      }).length
 
     return {
-      requested: invoices.length,
+      requested:
+        invoices.length,
+
       requestedToday,
+
       totalAmount,
+
       withValidatedPayment:
         invoices.filter(
           (invoice) =>
-            Boolean(invoice.paymentId),
+            Boolean(
+              invoice.paymentId,
+            ),
         ).length,
     }
   }, [invoices])
 
-  const openInvoiceForm = (
-    invoice: Invoice,
-  ) => {
-    setSelectedInvoice(invoice)
+  const resetInvoiceForm = () => {
     setInvoiceNumber('')
-    setIssueDate(toDateInput(new Date()))
-    setSharePointFileName('')
+    setIssueDate(
+      toDateInput(new Date()),
+    )
+    setInvoiceFile(null)
+    setUploadProgress(0)
     setSharePointDocumentId('')
     setSharePointWebUrl('')
     setObservation('')
+
+    if (
+      fileInputReference.current
+    ) {
+      fileInputReference.current.value =
+        ''
+    }
+  }
+
+  const openInvoiceForm = (
+    invoice: Invoice,
+  ) => {
+    resetInvoiceForm()
+
+    setSelectedInvoice(invoice)
     setError('')
     setMessage('')
   }
@@ -272,69 +355,62 @@ export function SocialServicesInvoicesPage() {
     }
 
     setSelectedInvoice(null)
-    setInvoiceNumber('')
-    setSharePointFileName('')
-    setSharePointDocumentId('')
-    setSharePointWebUrl('')
-    setObservation('')
+    resetInvoiceForm()
     setError('')
   }
 
   const handleFileChange = (
-    event: ChangeEvent<HTMLInputElement>,
+    event:
+      ChangeEvent<HTMLInputElement>,
   ) => {
     const selectedFile =
       event.target.files?.[0]
 
     if (!selectedFile) {
-      setSharePointFileName('')
+      setInvoiceFile(null)
+      setUploadProgress(0)
       return
     }
 
-    const normalizedFileName =
-      selectedFile.name.toLowerCase()
-
-    if (
-      !normalizedFileName.endsWith('.pdf')
-    ) {
-      event.target.value = ''
-      setSharePointFileName('')
-
-      setError(
-        'La factura debe ser un archivo PDF.',
+    try {
+      validateInvoiceDocument(
+        selectedFile,
       )
 
-      return
-    }
-
-    const maximumSize =
-      10 * 1024 * 1024
-
-    if (selectedFile.size > maximumSize) {
-      event.target.value = ''
-      setSharePointFileName('')
-
-      setError(
-        'La factura no debe superar los 10 MB.',
+      setInvoiceFile(
+        selectedFile,
       )
 
-      return
+      setUploadProgress(0)
+      setError('')
+    } catch (validationError) {
+      event.target.value = ''
+
+      setInvoiceFile(null)
+      setUploadProgress(0)
+
+      setError(
+        validationError instanceof
+          Error
+          ? validationError.message
+          : 'El archivo seleccionado no es válido.',
+      )
     }
-
-    setSharePointFileName(
-      selectedFile.name,
-    )
-
-    setError('')
   }
 
   const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>,
+    event:
+      FormEvent<HTMLFormElement>,
   ) => {
     event.preventDefault()
-    setError('')
 
-    if (!selectedInvoice || !session) {
+    setError('')
+    setMessage('')
+
+    if (
+      !selectedInvoice ||
+      !session
+    ) {
       setError(
         'La sesión o la factura seleccionada ya no está disponible.',
       )
@@ -342,7 +418,10 @@ export function SocialServicesInvoicesPage() {
       return
     }
 
-    if (!invoiceNumber.trim()) {
+    const normalizedInvoiceNumber =
+      invoiceNumber.trim()
+
+    if (!normalizedInvoiceNumber) {
       setError(
         'El número de factura es obligatorio.',
       )
@@ -359,7 +438,9 @@ export function SocialServicesInvoicesPage() {
     }
 
     const issueDateValue =
-      new Date(`${issueDate}T12:00:00`)
+      new Date(
+        `${issueDate}T12:00:00`,
+      )
 
     if (
       Number.isNaN(
@@ -384,7 +465,7 @@ export function SocialServicesInvoicesPage() {
       return
     }
 
-    if (!sharePointFileName) {
+    if (!invoiceFile) {
       setError(
         'Selecciona el archivo PDF de la factura.',
       )
@@ -394,12 +475,14 @@ export function SocialServicesInvoicesPage() {
 
     if (sharePointWebUrl.trim()) {
       try {
-        const parsedUrl = new URL(
-          sharePointWebUrl.trim(),
-        )
+        const parsedUrl =
+          new URL(
+            sharePointWebUrl.trim(),
+          )
 
         if (
-          parsedUrl.protocol !== 'https:'
+          parsedUrl.protocol !==
+          'https:'
         ) {
           throw new Error()
         }
@@ -413,24 +496,73 @@ export function SocialServicesInvoicesPage() {
     }
 
     setIsRegistering(true)
+    setUploadProgress(0)
 
     try {
+      /*
+       * Primero se almacena el PDF real en
+       * Firebase Storage.
+       */
+      const uploadedDocument =
+        await uploadInvoiceDocument(
+          selectedInvoice.id,
+          selectedInvoice.purchaseId,
+          invoiceFile,
+          setUploadProgress,
+        )
+
+      /*
+       * Después se registra la factura como
+       * disponible junto con la ruta y URL
+       * del archivo cargado.
+       */
       const result =
         await registerInvoice(
           {
             purchaseId:
               selectedInvoice.purchaseId,
+
             invoiceNumber:
-              invoiceNumber.trim(),
+              normalizedInvoiceNumber,
+
             issueDate:
               issueDateValue.toISOString(),
-            sharePointFileName,
+
+            sharePointFileName:
+              invoiceFile.name,
+
             sharePointDocumentId:
-              sharePointDocumentId.trim() ||
+              sharePointDocumentId
+                .trim() ||
               undefined,
+
             sharePointWebUrl:
               sharePointWebUrl.trim() ||
               undefined,
+
+            documentUrl:
+              uploadedDocument
+                .documentUrl,
+
+            documentStoragePath:
+              uploadedDocument
+                .documentStoragePath,
+
+            documentFileName:
+              uploadedDocument
+                .documentFileName,
+
+            documentContentType:
+              uploadedDocument
+                .documentContentType,
+
+            documentUploadedAt:
+              uploadedDocument
+                .documentUploadedAt,
+
+            documentUploadedByUserId:
+              session.email,
+
             observation:
               observation.trim() ||
               undefined,
@@ -439,9 +571,10 @@ export function SocialServicesInvoicesPage() {
         )
 
       setSelectedInvoice(null)
+      resetInvoiceForm()
 
       setMessage(
-        `Factura ${result.invoice.invoiceNumber} registrada correctamente. Se notificó al colaborador y a Contabilidad.`,
+        `Factura ${result.invoice.invoiceNumber} registrada correctamente. El PDF ya está disponible para el colaborador y Contabilidad.`,
       )
 
       await loadInvoices()
@@ -484,7 +617,9 @@ export function SocialServicesInvoicesPage() {
             </div>
 
             <div>
-              <strong>Qroma Exchange</strong>
+              <strong>
+                Qroma Exchange
+              </strong>
 
               <span>
                 Portal de Servicios Sociales
@@ -510,7 +645,8 @@ export function SocialServicesInvoicesPage() {
               const Icon = item.icon
 
               const isActive =
-                item.path === location.pathname
+                item.path ===
+                location.pathname
 
               return (
                 <button
@@ -535,21 +671,27 @@ export function SocialServicesInvoicesPage() {
                     navigate(item.path)
 
                     if (
-                      window.innerWidth <= 900
+                      window.innerWidth <=
+                      900
                     ) {
-                      setIsSidebarOpen(false)
+                      setIsSidebarOpen(
+                        false,
+                      )
                     }
                   }}
                 >
                   <Icon size={19} />
-                  <span>{item.label}</span>
+
+                  <span>
+                    {item.label}
+                  </span>
                 </button>
               )
             },
           )}
         </nav>
 
-  <SidebarSessionFooter />
+        <SidebarSessionFooter />
       </aside>
 
       {isSidebarOpen && (
@@ -574,7 +716,9 @@ export function SocialServicesInvoicesPage() {
                   ? 'Ocultar menú lateral'
                   : 'Mostrar menú lateral'
               }
-              aria-expanded={isSidebarOpen}
+              aria-expanded={
+                isSidebarOpen
+              }
               onClick={() =>
                 setIsSidebarOpen(
                   (currentValue) =>
@@ -595,8 +739,10 @@ export function SocialServicesInvoicesPage() {
               </h1>
 
               <p>
-                Registra las facturas asociadas a
-                pagos validados por TI.
+                Registra las facturas asociadas
+                a pagos validados por TI y
+                almacena sus PDF en Qroma
+                Exchange.
               </p>
             </div>
           </div>
@@ -611,8 +757,6 @@ export function SocialServicesInvoicesPage() {
                 {session?.roleLabel}
               </span>
             </div>
-
- 
           </div>
         </header>
 
@@ -628,29 +772,37 @@ export function SocialServicesInvoicesPage() {
             </strong>
 
             <span>
-              Cada solicitud fue generada después de
-              la validación del pago por TI.
+              Los PDF se almacenarán de forma
+              segura en Firebase Storage y
+              quedarán disponibles para el
+              colaborador.
             </span>
           </div>
         </div>
 
-        {error && !selectedInvoice && (
-          <div
-            className="inventory-message"
-            role="alert"
-          >
-            <CircleAlert size={18} />
-            <span>{error}</span>
-
-            <button
-              type="button"
-              aria-label="Cerrar error"
-              onClick={() => setError('')}
+        {error &&
+          !selectedInvoice && (
+            <div
+              className="inventory-message"
+              role="alert"
             >
-              ×
-            </button>
-          </div>
-        )}
+              <CircleAlert
+                size={18}
+              />
+
+              <span>{error}</span>
+
+              <button
+                type="button"
+                aria-label="Cerrar error"
+                onClick={() =>
+                  setError('')
+                }
+              >
+                ×
+              </button>
+            </div>
+          )}
 
         {message && (
           <div
@@ -658,12 +810,15 @@ export function SocialServicesInvoicesPage() {
             role="status"
           >
             <CheckCircle2 size={18} />
+
             <span>{message}</span>
 
             <button
               type="button"
               aria-label="Cerrar mensaje"
-              onClick={() => setMessage('')}
+              onClick={() =>
+                setMessage('')
+              }
             >
               ×
             </button>
@@ -739,8 +894,8 @@ export function SocialServicesInvoicesPage() {
             </strong>
 
             <span>
-              Los archivos deberán almacenarse en
-              SharePoint, carpeta 04_Comprobantes.
+              Selecciona una solicitud y adjunta
+              el PDF oficial correspondiente.
             </span>
           </div>
 
@@ -765,7 +920,8 @@ export function SocialServicesInvoicesPage() {
             />
 
             <span>
-              Consultando facturas solicitadas…
+              Consultando facturas
+              solicitadas…
             </span>
           </div>
         ) : invoices.length === 0 ? (
@@ -777,8 +933,8 @@ export function SocialServicesInvoicesPage() {
             </h2>
 
             <p>
-              Todas las solicitudes recibidas ya
-              fueron procesadas.
+              Todas las solicitudes recibidas
+              ya fueron procesadas.
             </p>
           </section>
         ) : (
@@ -798,90 +954,107 @@ export function SocialServicesInvoicesPage() {
                 </thead>
 
                 <tbody>
-                  {invoices.map((invoice) => {
-                    const purchase =
-                      purchaseById.get(
-                        invoice.purchaseId,
+                  {invoices.map(
+                    (invoice) => {
+                      const purchase =
+                        purchaseById.get(
+                          invoice.purchaseId,
+                        )
+
+                      return (
+                        <tr
+                          key={
+                            invoice.id
+                          }
+                        >
+                          <td>
+                            <strong>
+                              {invoice.id}
+                            </strong>
+
+                            <span className="status-chip warning">
+                              Solicitada
+                            </span>
+                          </td>
+
+                          <td>
+                            <strong>
+                              {purchase
+                                ?.assetName ??
+                                invoice.assetId}
+                            </strong>
+
+                            <span>
+                              {
+                                invoice.purchaseId
+                              }
+                            </span>
+                          </td>
+
+                          <td>
+                            <strong>
+                              {
+                                invoice
+                                  .buyerDisplayName
+                              }
+                            </strong>
+
+                            <span>
+                              {
+                                invoice
+                                  .buyerEmail
+                              }
+                            </span>
+                          </td>
+
+                          <td>
+                            <strong>
+                              {formatCurrency(
+                                invoice.amount,
+                              )}
+                            </strong>
+                          </td>
+
+                          <td>
+                            <strong>
+                              {
+                                invoice.paymentId
+                              }
+                            </strong>
+
+                            <span>
+                              Validado por TI
+                            </span>
+                          </td>
+
+                          <td>
+                            <strong>
+                              {formatDate(
+                                invoice.requestedAt,
+                              )}
+                            </strong>
+                          </td>
+
+                          <td>
+                            <button
+                              className="social-register-invoice-button"
+                              type="button"
+                              onClick={() =>
+                                openInvoiceForm(
+                                  invoice,
+                                )
+                              }
+                            >
+                              <ReceiptText
+                                size={17}
+                              />
+                              Emitir factura
+                            </button>
+                          </td>
+                        </tr>
                       )
-
-                    return (
-                      <tr key={invoice.id}>
-                        <td>
-                          <strong>
-                            {invoice.id}
-                          </strong>
-
-                          <span className="status-chip warning">
-                            Solicitada
-                          </span>
-                        </td>
-
-                        <td>
-                          <strong>
-                            {purchase?.assetName ??
-                              invoice.assetId}
-                          </strong>
-
-                          <span>
-                            {invoice.purchaseId}
-                          </span>
-                        </td>
-
-                        <td>
-                          <strong>
-                            {
-                              invoice.buyerDisplayName
-                            }
-                          </strong>
-
-                          <span>
-                            {invoice.buyerEmail}
-                          </span>
-                        </td>
-
-                        <td>
-                          <strong>
-                            {formatCurrency(
-                              invoice.amount,
-                            )}
-                          </strong>
-                        </td>
-
-                        <td>
-                          <strong>
-                            {invoice.paymentId}
-                          </strong>
-
-                          <span>
-                            Validado por TI
-                          </span>
-                        </td>
-
-                        <td>
-                          <strong>
-                            {formatDate(
-                              invoice.requestedAt,
-                            )}
-                          </strong>
-                        </td>
-
-                        <td>
-                          <button
-                            className="social-register-invoice-button"
-                            type="button"
-                            onClick={() =>
-                              openInvoiceForm(
-                                invoice,
-                              )
-                            }
-                          >
-                            <ReceiptText size={17} />
-                            Emitir factura
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                    },
+                  )}
                 </tbody>
               </table>
             </div>
@@ -904,8 +1077,10 @@ export function SocialServicesInvoicesPage() {
                 </span>
 
                 <h2 id="invoice-modal-title">
-                  {selectedPurchase?.assetName ??
-                    selectedInvoice.purchaseId}
+                  {selectedPurchase
+                    ?.assetName ??
+                    selectedInvoice
+                      .purchaseId}
                 </h2>
               </div>
 
@@ -924,7 +1099,9 @@ export function SocialServicesInvoicesPage() {
                 <span>Compra</span>
 
                 <strong>
-                  {selectedInvoice.purchaseId}
+                  {
+                    selectedInvoice.purchaseId
+                  }
                 </strong>
               </div>
 
@@ -933,7 +1110,8 @@ export function SocialServicesInvoicesPage() {
 
                 <strong>
                   {
-                    selectedInvoice.buyerDisplayName
+                    selectedInvoice
+                      .buyerDisplayName
                   }
                 </strong>
               </div>
@@ -952,7 +1130,9 @@ export function SocialServicesInvoicesPage() {
                 <span>Pago validado</span>
 
                 <strong>
-                  {selectedInvoice.paymentId}
+                  {
+                    selectedInvoice.paymentId
+                  }
                 </strong>
               </div>
             </div>
@@ -972,7 +1152,9 @@ export function SocialServicesInvoicesPage() {
                     type="text"
                     maxLength={80}
                     value={invoiceNumber}
-                    disabled={isRegistering}
+                    disabled={
+                      isRegistering
+                    }
                     placeholder="Ejemplo: F001-00001234"
                     onChange={(event) => {
                       setInvoiceNumber(
@@ -993,8 +1175,12 @@ export function SocialServicesInvoicesPage() {
                     id="invoice-issue-date"
                     type="date"
                     value={issueDate}
-                    max={toDateInput(new Date())}
-                    disabled={isRegistering}
+                    max={toDateInput(
+                      new Date(),
+                    )}
+                    disabled={
+                      isRegistering
+                    }
                     onChange={(event) => {
                       setIssueDate(
                         event.target.value,
@@ -1007,7 +1193,7 @@ export function SocialServicesInvoicesPage() {
               </div>
 
               <label htmlFor="invoice-file">
-                Archivo de la factura
+                Archivo PDF oficial
               </label>
 
               <label
@@ -1018,7 +1204,7 @@ export function SocialServicesInvoicesPage() {
 
                 <div>
                   <strong>
-                    {sharePointFileName ||
+                    {invoiceFile?.name ??
                       'Seleccionar factura PDF'}
                   </strong>
 
@@ -1029,6 +1215,7 @@ export function SocialServicesInvoicesPage() {
               </label>
 
               <input
+                ref={fileInputReference}
                 id="invoice-file"
                 className="payment-evidence-input"
                 type="file"
@@ -1037,11 +1224,31 @@ export function SocialServicesInvoicesPage() {
                 onChange={handleFileChange}
               />
 
+              {isRegistering &&
+                uploadProgress > 0 && (
+                  <div className="invoice-upload-progress">
+                    <div>
+                      <span>
+                        Subiendo PDF
+                      </span>
+
+                      <strong>
+                        {uploadProgress}%
+                      </strong>
+                    </div>
+
+                    <progress
+                      max={100}
+                      value={uploadProgress}
+                    />
+                  </div>
+                )}
+
               <small className="auction-field-help">
-                Durante DEV se registra el nombre del
-                archivo. La carga automática se
-                conectará posteriormente con
-                SharePoint.
+                El PDF se almacenará en Qroma
+                Exchange y podrá visualizarse y
+                descargarse desde el portal del
+                colaborador.
               </small>
 
               <div className="social-invoice-form-grid">
@@ -1054,9 +1261,13 @@ export function SocialServicesInvoicesPage() {
                     id="sharepoint-document-id"
                     type="text"
                     maxLength={250}
-                    value={sharePointDocumentId}
-                    disabled={isRegistering}
-                    placeholder="Opcional durante DEV"
+                    value={
+                      sharePointDocumentId
+                    }
+                    disabled={
+                      isRegistering
+                    }
+                    placeholder="Opcional"
                     onChange={(event) =>
                       setSharePointDocumentId(
                         event.target.value,
@@ -1074,9 +1285,13 @@ export function SocialServicesInvoicesPage() {
                     id="sharepoint-web-url"
                     type="url"
                     maxLength={1000}
-                    value={sharePointWebUrl}
-                    disabled={isRegistering}
-                    placeholder="https://..."
+                    value={
+                      sharePointWebUrl
+                    }
+                    disabled={
+                      isRegistering
+                    }
+                    placeholder="Opcional: https://..."
                     onChange={(event) => {
                       setSharePointWebUrl(
                         event.target.value,
@@ -1107,7 +1322,8 @@ export function SocialServicesInvoicesPage() {
               />
 
               <small className="auction-field-help">
-                {observation.length}/500 caracteres
+                {observation.length}/500
+                caracteres
               </small>
 
               {error && (
@@ -1115,7 +1331,10 @@ export function SocialServicesInvoicesPage() {
                   className="auction-form-message error"
                   role="alert"
                 >
-                  <CircleAlert size={19} />
+                  <CircleAlert
+                    size={19}
+                  />
+
                   <span>{error}</span>
                 </div>
               )}
@@ -1124,11 +1343,10 @@ export function SocialServicesInvoicesPage() {
                 <ShieldCheck size={20} />
 
                 <p>
-                  Al registrar la factura, el
-                  colaborador y Contabilidad recibirán
-                  una notificación. Esta operación no
-                  permite modificar el importe
-                  adjudicado.
+                  El documento quedará vinculado
+                  a la compra y al colaborador.
+                  Esta operación no modifica el
+                  importe adjudicado.
                 </p>
               </div>
 
@@ -1145,7 +1363,10 @@ export function SocialServicesInvoicesPage() {
                 <button
                   className="primary-button"
                   type="submit"
-                  disabled={isRegistering}
+                  disabled={
+                    isRegistering ||
+                    !invoiceFile
+                  }
                 >
                   {isRegistering ? (
                     <>
@@ -1153,11 +1374,15 @@ export function SocialServicesInvoicesPage() {
                         className="loading-spinner"
                         size={18}
                       />
-                      Registrando…
+                      {uploadProgress < 100
+                        ? `Subiendo ${uploadProgress}%`
+                        : 'Registrando…'}
                     </>
                   ) : (
                     <>
-                      <ReceiptText size={18} />
+                      <ReceiptText
+                        size={18}
+                      />
                       Registrar factura
                     </>
                   )}
