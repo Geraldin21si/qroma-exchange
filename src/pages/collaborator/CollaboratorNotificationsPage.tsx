@@ -114,6 +114,7 @@ function getNotificationIcon(
     case 'BID_OUTBID':
     case 'AUCTION_WON':
     case 'AUCTION_LOST':
+    case 'AUCTION_AVAILABLE':
       return Gavel
 
     case 'PAYMENT_REPORTED':

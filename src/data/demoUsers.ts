@@ -73,4 +73,18 @@ export const DEMO_USERS: DemoUser[] = [
       bio: 'Gestiona requerimientos del área social, comprobantes y seguimiento documental.',
     },
   },
+  {
+    email: 'gnunez@qroma.com.pe',
+    password: 'PRUEBA1234',
+    displayName: 'Gustavo Núñez',
+    role: 'COLLABORATOR',
+    roleLabel: 'Colaborador',
+    portalPath: '/colaborador',
+    profile: {
+      phone: '',
+      department: 'Pruebas corporativas',
+      position: 'Colaborador',
+      bio: 'Cuenta corporativa real utilizada para probar las subastas y las notificaciones por correo.',
+    },
+  },
 ]

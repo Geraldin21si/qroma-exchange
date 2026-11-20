@@ -294,6 +294,9 @@ export function getNotificationEventLabel(
     NotificationEventType,
 ) {
   switch (eventType) {
+    case 'AUCTION_AVAILABLE':
+      return 'Nueva subasta disponible'
+
     case 'PURCHASE_CREATED':
       return 'Compra creada'
 

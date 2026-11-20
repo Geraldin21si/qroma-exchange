@@ -11,6 +11,7 @@ export type NotificationEventType =
   | 'DELIVERY_SCHEDULED'
   | 'DELIVERY_COMPLETED'
   | 'PURCHASE_COMPLETED'
+  | 'AUCTION_AVAILABLE'
 
 export type NotificationRecipientType =
   | 'COLLABORATOR'

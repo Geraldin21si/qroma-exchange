@@ -5,3 +5,7 @@ export {
 export {
   backfillPurchaseDocuments,
 } from './generatedDocuments/backfillPurchaseDocuments'
+
+export {
+  processEmailOutbox,
+} from './emailOutboxProcessor'

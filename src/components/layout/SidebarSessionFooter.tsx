@@ -1,8 +1,4 @@
-import {
-  LogOut,
-  PencilLine,
-  ShieldCheck,
-} from 'lucide-react'
+import { LogOut, PencilLine, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../../store/AuthContext'
 
 interface SidebarSessionFooterProps {
