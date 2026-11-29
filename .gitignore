@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 .firebase/
+
+# Logs de depuración de Firebase CLI
+*-debug.txt
+firebase-debug*.log

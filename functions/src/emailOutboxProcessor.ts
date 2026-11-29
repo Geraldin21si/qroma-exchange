@@ -1,15 +1,25 @@
-import { initializeApp } from 'firebase-admin/app'
-import { getFirestore } from 'firebase-admin/firestore'
+import { getApps, initializeApp } from 'firebase-admin/app'
+import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { defineSecret } from 'firebase-functions/params'
 import { onDocumentCreated } from 'firebase-functions/v2/firestore'
+import {
+  MICROSOFT_CLIENT_ID,
+  MICROSOFT_CLIENT_SECRET,
+  MICROSOFT_TENANT_ID,
+  getGraphToken,
+} from './microsoftGraph'
 
-initializeApp()
+/*
+ * index.ts importa primero otros módulos que ya inicializan Firebase
+ * Admin; una segunda llamada a initializeApp() lanzaría un error.
+ */
+if (getApps().length === 0) {
+  initializeApp()
+}
 
 const db = getFirestore()
 
-export const MICROSOFT_TENANT_ID = defineSecret('MICROSOFT_TENANT_ID')
-export const MICROSOFT_CLIENT_ID = defineSecret('MICROSOFT_CLIENT_ID')
-export const MICROSOFT_CLIENT_SECRET = defineSecret('MICROSOFT_CLIENT_SECRET')
+export { MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT_ID }
 export const MICROSOFT_SENDER_EMAIL = defineSecret('MICROSOFT_SENDER_EMAIL')
 
 interface EmailOutboxItem {
@@ -21,38 +31,6 @@ interface EmailOutboxItem {
   status: 'PENDING' | 'PROCESSING' | 'SENT' | 'FAILED' | 'CANCELLED'
   attemptCount: number
   maxAttempts: number
-}
-
-async function getEmailToken(
-  tenantId: string,
-  clientId: string,
-  clientSecret: string,
-): Promise<string> {
-  const body = new URLSearchParams()
-  body.set('client_id', clientId)
-  body.set('client_secret', clientSecret)
-  body.set('scope', 'https://graph.microsoft.com/.default')
-  body.set('grant_type', 'client_credentials')
-
-  const response = await fetch(
-    `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body,
-    },
-  )
-
-  if (!response.ok) {
-    throw new Error(`Error de autenticación Microsoft Graph: ${response.status}`)
-  }
-
-  const data = await response.json() as { access_token?: string }
-  if (!data.access_token) {
-    throw new Error('Microsoft Graph no devolvió un access_token')
-  }
-
-  return data.access_token
 }
 
 export const processEmailOutbox = onDocumentCreated(
@@ -88,16 +66,13 @@ export const processEmailOutbox = onDocumentCreated(
     })
 
     try {
-      const tenantId = MICROSOFT_TENANT_ID.value()
-      const clientId = MICROSOFT_CLIENT_ID.value()
-      const clientSecret = MICROSOFT_CLIENT_SECRET.value()
       const senderEmail = MICROSOFT_SENDER_EMAIL.value()
 
-      if (!tenantId || !clientId || !clientSecret || !senderEmail) {
-        throw new Error('Faltan los secretos de Microsoft Graph')
+      if (!senderEmail) {
+        throw new Error('Falta el secreto MICROSOFT_SENDER_EMAIL')
       }
 
-      const accessToken = await getEmailToken(tenantId, clientId, clientSecret)
+      const accessToken = await getGraphToken()
 
       const recipientName = email.recipientDisplayName?.trim()
       const recipientAddress = recipientName
@@ -135,7 +110,7 @@ export const processEmailOutbox = onDocumentCreated(
         status: 'SENT',
         sentAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
-        lastError: undefined,
+        lastError: FieldValue.delete(),
       })
     } catch (error) {
       const maxAttempts = email.maxAttempts ?? 5
